@@ -7,16 +7,31 @@ import os
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-
 from papertrail import engine_py as ref
 
 ptcore = pytest.importorskip("ptcore")
 
-SETTINGS = settings(max_examples=int(os.environ.get("HYPOTHESIS_EXAMPLES", "150")), deadline=None, suppress_health_check=[HealthCheck.too_slow])
+SETTINGS = settings(
+    max_examples=int(os.environ.get("HYPOTHESIS_EXAMPLES", "150")),
+    deadline=None,
+    suppress_health_check=[HealthCheck.too_slow],
+)
 
 # Words drawn from a small vocabulary (so queries hit documents) plus arbitrary unicode noise.
 vocab = st.sampled_from(
-    ["deadline", "scholarship", "co-op", "transcript", "截止", "日期", "Café", "CPSC310", "march", "1", "form"]
+    [
+        "deadline",
+        "scholarship",
+        "co-op",
+        "transcript",
+        "截止",
+        "日期",
+        "Café",
+        "CPSC310",
+        "march",
+        "1",
+        "form",
+    ]
 )
 noise = st.text(
     alphabet=st.characters(blacklist_categories=["Cs"]),  # no lone surrogates: not valid UTF-8 anywhere
@@ -32,8 +47,12 @@ def test_tokenize_parity(text: str) -> None:
 
 
 @SETTINGS
-@given(st.dictionaries(st.integers(-1000, 1000), texts, max_size=25), texts, st.integers(0, 30),
-       st.lists(st.integers(-1000, 1000), max_size=5))
+@given(
+    st.dictionaries(st.integers(-1000, 1000), texts, max_size=25),
+    texts,
+    st.integers(0, 30),
+    st.lists(st.integers(-1000, 1000), max_size=5),
+)
 def test_bm25_parity(docs: dict[int, str], query: str, k: int, removals: list[int]) -> None:
     a, b = ptcore.Bm25Index(), ref.Bm25Index()
     for doc_id, text in docs.items():
@@ -49,11 +68,17 @@ finite = st.floats(-100, 100, allow_nan=False, width=32)
 
 
 @SETTINGS
-@given(st.integers(1, 8).flatmap(lambda d: st.tuples(
-    st.just(d),
-    st.dictionaries(st.integers(0, 50), st.lists(finite, min_size=d, max_size=d), max_size=20),
-    st.lists(finite, min_size=d, max_size=d),
-)), st.integers(0, 25), st.floats(0, 1))
+@given(
+    st.integers(1, 8).flatmap(
+        lambda d: st.tuples(
+            st.just(d),
+            st.dictionaries(st.integers(0, 50), st.lists(finite, min_size=d, max_size=d), max_size=20),
+            st.lists(finite, min_size=d, max_size=d),
+        )
+    ),
+    st.integers(0, 25),
+    st.floats(0, 1),
+)
 def test_vector_parity(case: tuple[int, dict[int, list[float]], list[float]], k: int, lam: float) -> None:
     dim, vectors, query = case
     a, b = ptcore.VectorIndex(dim), ref.VectorIndex(dim)
@@ -104,8 +129,9 @@ def graphs(draw: st.DrawFn) -> tuple[list[tuple[int, int, int | None]], list[tup
 
 @SETTINGS
 @given(graphs(), st.integers(-5, 10), st.integers(0, 10), st.integers(0, 12))
-def test_graph_parity(g: tuple[list[tuple[int, int, int | None]], list[tuple[int, int]]],
-                      today: int, window: int, cap: int) -> None:
+def test_graph_parity(
+    g: tuple[list[tuple[int, int, int | None]], list[tuple[int, int]]], today: int, window: int, cap: int
+) -> None:
     nodes, edges = g
     got = ptcore.analyze(nodes, edges, today, window, cap)
     want = ref.analyze(nodes, edges, today, window, cap)
@@ -116,7 +142,9 @@ def test_graph_parity(g: tuple[list[tuple[int, int, int | None]], list[tuple[int
 
 @SETTINGS
 @given(graphs(), st.integers(-5, 10))
-def test_graph_invariants(g: tuple[list[tuple[int, int, int | None]], list[tuple[int, int]]], today: int) -> None:
+def test_graph_invariants(
+    g: tuple[list[tuple[int, int, int | None]], list[tuple[int, int]]], today: int
+) -> None:
     nodes, edges = g
     res = ref.analyze(nodes, edges, today, 0, 0)
     if res["cycles"]:

@@ -1,0 +1,18 @@
+Northwind Analytics Inc.
+Offer of Co-op Employment
+
+Dear Alex Rivera,
+
+We are pleased to offer you a Software Developer Co-op position with Northwind Analytics Inc. for the summer work term. Your work term begins on {{D+40|long}} and ends four months later.
+
+Please sign and return this offer letter by {{D+5|long}} to accept the position.
+
+You must complete the online workplace safety training before your start date.
+
+Please submit the direct deposit form and a void cheque to payroll by {{D+20|long}}.
+
+Your hourly wage will be $28.50. We look forward to working with you.
+
+Sincerely,
+Priya Natarajan
+Talent Programs Lead, Northwind Analytics Inc.

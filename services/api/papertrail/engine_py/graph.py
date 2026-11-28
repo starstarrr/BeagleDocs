@@ -65,8 +65,8 @@ def analyze(
     srt = sorted(nodes, key=lambda x: x[0])
     n = len(srt)
     idx: dict[int, int] = {}
-    for i, (node_id, dur, _due) in enumerate(srt):
-        if dur < 0:
+    for i, (node_id, duration, _due) in enumerate(srt):
+        if duration < 0:
             raise ValueError("duration must be >= 0")
         if node_id in idx:
             raise ValueError("duplicate node id")

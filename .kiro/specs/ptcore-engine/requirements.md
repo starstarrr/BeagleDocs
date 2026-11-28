@@ -54,5 +54,5 @@ obligations so I can warn before a deadline becomes impossible.
 
 ## Requirement 6: Bindings and parity
 1. The library SHALL be importable from Python as `ptcore` and release the GIL during searches.
-3. Floating-point results SHALL be bit-identical across platforms (no FMA contraction).
-2. For every function above, outputs SHALL equal the Python reference for the same inputs (property tests).
+2. Floating-point results SHALL be bit-identical across platforms (no FMA contraction).
+3. For every function above, outputs SHALL equal the Python reference for the same inputs (property tests).

@@ -12,7 +12,7 @@ ptcore = { workspace = true }
 
 [dependency-groups]
 dev = [
-  "papertrail",
+  "papertrail[azure,llm,mcp]",
   "ptcore",
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
@@ -21,6 +21,7 @@ dev = [
   "ruff>=0.7",
   "mypy>=1.13",
   "httpx>=0.27",
+  "pgserver>=0.1.4",
 ]
 
 [tool.ruff]
@@ -29,7 +30,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PTH"]
-ignore = ["S101", "RUF001", "RUF002", "RUF003"]
+ignore = ["S101", "RUF001", "RUF002", "RUF003", "E501", "B008", "SIM105", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S", "PTH"]

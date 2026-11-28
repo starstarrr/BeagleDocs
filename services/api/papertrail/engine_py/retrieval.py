@@ -25,7 +25,7 @@ class Bm25Index:
         self._doc_terms: dict[int, Counter[str]] = {}
         self._doc_len: dict[int, int] = {}
 
-    def add(self, id: int, text: str) -> None:  # noqa: A002 - mirrors C++ API
+    def add(self, id: int, text: str) -> None:
         self.remove(id)
         tokens = tokenize(text)
         tf = Counter(tokens)
@@ -35,7 +35,7 @@ class Bm25Index:
         self._total_len += len(tokens)
         self._doc_terms[id] = tf
 
-    def remove(self, id: int) -> bool:  # noqa: A002
+    def remove(self, id: int) -> bool:
         tf = self._doc_terms.pop(id, None)
         if tf is None:
             return False
@@ -102,10 +102,10 @@ class VectorIndex:
             s += x * y
         return s
 
-    def add(self, id: int, vector: list[float]) -> None:  # noqa: A002
+    def add(self, id: int, vector: list[float]) -> None:
         self._rows[id] = self._normalized(vector)
 
-    def remove(self, id: int) -> bool:  # noqa: A002
+    def remove(self, id: int) -> bool:
         return self._rows.pop(id, None) is not None
 
     def search(self, vector: list[float], k: int) -> list[Scored]:

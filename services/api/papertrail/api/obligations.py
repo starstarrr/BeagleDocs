@@ -1,0 +1,316 @@
+"""Obligations, plan (timeline + conflicts), context graph and calendar export."""
+
+from __future__ import annotations
+
+import itertools
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Query, Response
+from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from papertrail.api.deps import WorkspaceDep
+from papertrail.api.schemas import (
+    ConflictOut,
+    EdgeIn,
+    ObligationCreate,
+    ObligationOut,
+    ObligationPatch,
+    PlanOut,
+)
+from papertrail.core.errors import Conflict, NotFound
+from papertrail.db.models import Document, Entity, EntityMention, Obligation, ObligationEdge, Workspace
+from papertrail.db.session import scoped_session
+from papertrail.planner.service import PlannedItem, build_plan, this_week
+
+router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["obligations"])
+
+
+def local_today(tz: str) -> date:
+    try:
+        return datetime.now(ZoneInfo(tz)).date()
+    except (KeyError, ValueError):
+        return datetime.now(UTC).date()
+
+
+def _out(it: PlannedItem, o: Obligation) -> ObligationOut:
+    return ObligationOut(
+        id=o.id,
+        title=o.title,
+        kind=o.kind,
+        due_date=it.due_date,
+        due_text=o.due_text,
+        duration_days=o.duration_days,
+        status=o.status,
+        confidence=o.confidence,
+        amount=float(o.amount) if o.amount is not None else None,
+        currency=o.currency,
+        document_id=o.document_id,
+        document_name=it.document_name,
+        evidence_quote=o.evidence_quote,
+        evidence_start=o.evidence_start,
+        evidence_end=o.evidence_end,
+        page=o.page,
+        source=o.source,
+        latest_start=it.latest_start,
+        slack_days=it.slack_days,
+        risk=it.risk,
+        critical=it.critical,
+        depends_on=it.depends_on,
+    )
+
+
+async def _bump(s: AsyncSession, workspace_id: uuid.UUID) -> None:
+    await s.execute(
+        update(Workspace)
+        .where(Workspace.id == workspace_id)
+        .values(index_version=Workspace.index_version + 1)
+    )
+
+
+@router.get("/plan", response_model=PlanOut)
+async def get_plan(
+    access: WorkspaceDep,
+    include_done: bool = False,
+    as_of: date | None = Query(default=None, description="Override 'today' (demo, what-if)"),
+) -> PlanOut:
+    today = as_of or local_today(access.timezone)
+    async with scoped_session(access.workspace_id) as s:
+        plan = await build_plan(s, access.workspace_id, today, include_done=include_done)
+        obs = {
+            o.id: o
+            for o in (
+                await s.execute(select(Obligation).where(Obligation.workspace_id == access.workspace_id))
+            )
+            .scalars()
+            .all()
+        }
+    items = [_out(it, obs[it.id]) for it in plan.items if it.id in obs]
+    focus = [it.id for it in this_week(plan)]
+    stats = {
+        "open": sum(1 for i in items if i.status == "open"),
+        "overdue": sum(1 for i in items if i.risk == "overdue"),
+        "high_risk": sum(1 for i in items if i.risk == "high"),
+        "due_14_days": sum(
+            1 for i in items if i.due_date and today <= i.due_date <= today + timedelta(days=14)
+        ),
+        "conflicts": len(plan.conflicts),
+    }
+    return PlanOut(
+        today=today,
+        obligations=items,
+        conflicts=[ConflictOut(**c.__dict__) for c in plan.conflicts],
+        critical_path=plan.critical_path,
+        focus=focus,
+        engine=plan.engine,
+        stats=stats,
+    )
+
+
+@router.post("/obligations", response_model=ObligationOut, status_code=201)
+async def create_obligation(access: WorkspaceDep, body: ObligationCreate) -> ObligationOut:
+    access.require_write()
+    async with scoped_session(access.workspace_id) as s:
+        o = Obligation(
+            workspace_id=access.workspace_id,
+            title=body.title,
+            kind=body.kind,
+            due_date=body.due_date,
+            duration_days=body.duration_days,
+            source="user",
+            confidence=1.0,
+            fingerprint=uuid.uuid4().hex,
+        )
+        s.add(o)
+        await s.flush()
+        await s.refresh(o)
+        it = PlannedItem(o.id, o.title, o.kind, o.due_date, o.duration_days, o.status, None, None, "", 1.0)
+        return _out(it, o)
+
+
+@router.patch("/obligations/{obligation_id}", response_model=ObligationOut)
+async def patch_obligation(
+    access: WorkspaceDep, obligation_id: uuid.UUID, body: ObligationPatch
+) -> ObligationOut:
+    access.require_write()
+    async with scoped_session(access.workspace_id) as s:
+        o = await s.get(Obligation, obligation_id)
+        if o is None or o.workspace_id != access.workspace_id:
+            raise NotFound("Obligation not found")
+        for field, value in body.model_dump(exclude_unset=True).items():
+            setattr(o, field, value)
+        await s.flush()
+        name = (await s.get(Document, o.document_id)).filename if o.document_id else None  # type: ignore[union-attr]
+        it = PlannedItem(
+            o.id,
+            o.title,
+            o.kind,
+            o.due_date,
+            o.duration_days,
+            o.status,
+            o.document_id,
+            name,
+            o.evidence_quote,
+            o.confidence,
+        )
+        return _out(it, o)
+
+
+@router.post("/edges", status_code=201)
+async def add_edge(access: WorkspaceDep, body: EdgeIn) -> dict[str, str]:
+    access.require_write()
+    if body.from_id == body.to_id:
+        raise Conflict("An obligation cannot depend on itself")
+    async with scoped_session(access.workspace_id) as s:
+        found = (
+            await s.execute(
+                select(Obligation.id).where(
+                    Obligation.workspace_id == access.workspace_id,
+                    Obligation.id.in_([body.from_id, body.to_id]),
+                )
+            )
+        ).all()
+        if len(found) != 2:
+            raise NotFound("Obligation not found")
+        s.add(
+            ObligationEdge(
+                workspace_id=access.workspace_id,
+                from_id=body.from_id,
+                to_id=body.to_id,
+                reason="added by user",
+                source="user",
+            )
+        )
+    return {"status": "created"}
+
+
+@router.delete("/edges", status_code=204)
+async def remove_edge(access: WorkspaceDep, from_id: uuid.UUID, to_id: uuid.UUID) -> None:
+    access.require_write()
+    async with scoped_session(access.workspace_id) as s:
+        await s.execute(
+            delete(ObligationEdge).where(
+                ObligationEdge.workspace_id == access.workspace_id,
+                ObligationEdge.from_id == from_id,
+                ObligationEdge.to_id == to_id,
+            )
+        )
+
+
+@router.get("/graph")
+async def get_graph(access: WorkspaceDep) -> dict[str, object]:
+    """Context graph: documents, obligations, entities and how they connect."""
+    today = local_today(access.timezone)
+    async with scoped_session(access.workspace_id) as s:
+        plan = await build_plan(s, access.workspace_id, today)
+        docs = (
+            await s.execute(
+                select(Document.id, Document.filename, Document.status).where(
+                    Document.workspace_id == access.workspace_id
+                )
+            )
+        ).all()
+        ents = (
+            await s.execute(
+                select(Entity.id, Entity.name, Entity.kind).where(Entity.workspace_id == access.workspace_id)
+            )
+        ).all()
+        mentions = (
+            await s.execute(
+                select(EntityMention.entity_id, EntityMention.document_id)
+                .where(EntityMention.workspace_id == access.workspace_id)
+                .distinct()
+            )
+        ).all()
+    nodes: list[dict[str, object]] = [
+        {"id": str(d.id), "type": "document", "label": d.filename} for d in docs
+    ]
+    nodes += [
+        {
+            "id": str(it.id),
+            "type": "obligation",
+            "label": it.title,
+            "kind": it.kind,
+            "risk": it.risk,
+            "due": it.due_date.isoformat() if it.due_date else None,
+            "critical": it.critical,
+        }
+        for it in plan.items
+    ]
+    linked_entities = {m.entity_id for m in mentions}
+    nodes += [
+        {"id": str(e.id), "type": "entity", "label": e.name, "kind": e.kind}
+        for e in ents
+        if e.id in linked_entities
+    ]
+    edges: list[dict[str, object]] = []
+    for it in plan.items:
+        if it.document_id:
+            edges.append({"source": str(it.document_id), "target": str(it.id), "type": "states"})
+        edges += [{"source": str(d), "target": str(it.id), "type": "depends_on"} for d in it.depends_on]
+    edges += [
+        {"source": str(m.entity_id), "target": str(m.document_id), "type": "mentions"} for m in mentions
+    ]
+    for c in plan.conflicts:
+        ids = c.obligation_ids
+        edges += [
+            {"source": str(a), "target": str(b), "type": "conflicts", "message": c.message}
+            for a, b in itertools.pairwise(ids)
+        ]
+    return {"nodes": nodes, "edges": edges}
+
+
+def ics_calendar(obligations: list[Obligation], tz: str) -> str:
+    now = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PaperTrail//EN", "CALSCALE:GREGORIAN"]
+    for o in obligations:
+        if o.due_date is None:
+            continue
+        title = o.title.replace("\\", "\\\\").replace(",", "\\,").replace(";", r"\;").replace("\n", " ")
+        quote = (
+            (o.evidence_quote or "")[:400]
+            .replace("\\", "\\\\")
+            .replace(",", "\\,")
+            .replace(";", r"\;")
+            .replace("\n", " ")
+        )
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{o.id}@papertrail",
+            f"DTSTAMP:{now}",
+            f"DTSTART;VALUE=DATE:{o.due_date.strftime('%Y%m%d')}",
+            f"DTEND;VALUE=DATE:{(o.due_date + timedelta(days=1)).strftime('%Y%m%d')}",
+            f"SUMMARY:{title}",
+            f"DESCRIPTION:{quote}",
+            "BEGIN:VALARM",
+            "TRIGGER:-P3D",
+            "ACTION:DISPLAY",
+            f"DESCRIPTION:{title}",
+            "END:VALARM",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
+
+
+@router.get("/calendar.ics")
+async def calendar(access: WorkspaceDep) -> Response:
+    async with scoped_session(access.workspace_id) as s:
+        obs = (
+            (
+                await s.execute(
+                    select(Obligation).where(
+                        Obligation.workspace_id == access.workspace_id, Obligation.status == "open"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    return Response(
+        ics_calendar(list(obs), access.timezone),
+        media_type="text/calendar",
+        headers={"Content-Disposition": 'attachment; filename="papertrail.ics"'},
+    )

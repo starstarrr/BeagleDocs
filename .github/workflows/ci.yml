@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: C++ engine (${{ matrix.compiler }}, sanitizers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        env:
+          CC: ${{ matrix.compiler == 'gcc' && 'gcc' || 'clang' }}
+          CXX: ${{ matrix.compiler == 'gcc' && 'g++' || 'clang++' }}
+        run: cmake -S engine -B engine/build -DPTCORE_BUILD_TESTS=ON -DPTCORE_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build engine/build -j 4
+      - name: Test
+        run: ctest --test-dir engine/build --output-on-failure
+
+  engine-lint:
+    name: C++ static analysis (clang-tidy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang-tidy
+      - run: cmake -S engine -B engine/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - run: clang-tidy -p engine/build engine/src/*.cpp --warnings-as-errors='bugprone-*,clang-analyzer-*'
+
+  python:
+    name: Python (lint, types, unit + property + integration tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: papertrail
+          POSTGRES_PASSWORD: papertrail
+          POSTGRES_DB: papertrail_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U papertrail" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PAPERTRAIL_TEST_DATABASE_URL: postgresql+asyncpg://papertrail:papertrail@localhost:5432/papertrail_test
+      PAPERTRAIL_LLM_PROVIDER: offline
+      HYPOTHESIS_EXAMPLES: "500"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install (builds the ptcore extension)
+        run: uv sync --frozen
+      - name: Ruff
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Mypy
+        run: uv run mypy services/api/papertrail
+      - name: Tests (C++ engine)
+        run: uv run pytest services/api/tests --cov=papertrail --cov-report=term-missing --cov-report=xml
+      - name: Tests (pure-Python engine fallback)
+        env:
+          PAPERTRAIL_ENGINE: python
+        run: uv run pytest services/api/tests/unit -q
+      - name: Evals (offline provider, regression gate)
+        run: uv run python -m evals.run --gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: evals/reports/
+          if-no-files-found: ignore
+
+  web:
+    name: Web (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --run
+      - run: npm run build
+
+  docker:
+    name: Container image (build + scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/api/Dockerfile
+          load: true
+          tags: papertrail-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name api -p 8000:8000 -e PAPERTRAIL_ENV=test -e PAPERTRAIL_LLM_PROVIDER=offline papertrail-api:ci
+          for i in $(seq 1 30); do curl -fsS localhost:8000/healthz && exit 0; sleep 1; done
+          docker logs api; exit 1
+      - name: Trivy scan (fail on HIGH/CRITICAL with a fix available)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: papertrail-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
