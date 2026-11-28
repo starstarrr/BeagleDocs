@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "pyproject.toml": {
-    "mtime": 1795848982.9541762,
-    "seen": 1795849012.2808058,
-    "ast_hash": "8bd0b7622a7e4a2ccae7534fbfbbf045",
+    "mtime": 1795849319.037079,
+    "seen": 1795849427.7557209,
+    "ast_hash": "1aceab6946b10c0181eec75e9ff9fd45",
     "semantic_hash": ""
   },
   "services/api/papertrail/__init__.py": {
@@ -299,12 +299,6 @@
     "ast_hash": "a77f625f5390461780e3c101504d64e9",
     "semantic_hash": ""
   },
-  ".github/workflows/deploy-web.yml": {
-    "mtime": 1795846543.2520065,
-    "seen": 1795846904.030068,
-    "ast_hash": "ede20c5f61e8ef9b7101148eceda19c4",
-    "semantic_hash": ""
-  },
   ".github/workflows/release.yml": {
     "mtime": 1795846543.2475975,
     "seen": 1795846904.0300689,
@@ -384,9 +378,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1795845960.1046238,
-    "seen": 1795846904.030078,
-    "ast_hash": "e87df90b23d747324e8e58be7479a3cf",
+    "mtime": 1795849059.7105126,
+    "seen": 1795849427.757448,
+    "ast_hash": "d0d653798b8f9a09c9e7d1c94a97c3de",
     "semantic_hash": ""
   },
   "docs/CAREER_SKILLS.md": {
@@ -432,9 +426,9 @@
     "semantic_hash": ""
   },
   "services/api/papertrail/agent/offline_policy.py": {
-    "mtime": 1795848884.6880808,
-    "seen": 1795849012.2808802,
-    "ast_hash": "778159c3ca9e27a1764a5807d69cedf5",
+    "mtime": 1795849240.9168165,
+    "seen": 1795849427.755795,
+    "ast_hash": "88acea954a4cc99738dd9c85ef16e1d0",
     "semantic_hash": ""
   },
   "services/api/papertrail/agent/tools.py": {
@@ -462,15 +456,15 @@
     "semantic_hash": ""
   },
   "services/api/papertrail/api/obligations.py": {
-    "mtime": 1795848674.0273776,
-    "seen": 1795849012.28097,
-    "ast_hash": "0f99733254430aefee440cfeee01110a",
+    "mtime": 1795849143.4181237,
+    "seen": 1795849427.755886,
+    "ast_hash": "a45c3733c4b673952b89cc43b1f1aa66",
     "semantic_hash": ""
   },
   "services/api/papertrail/api/schemas.py": {
-    "mtime": 1795847279.19223,
-    "seen": 1795847794.4903748,
-    "ast_hash": "5b26d72ed025fa5f95d383a50cf2e272",
+    "mtime": 1795849056.014542,
+    "seen": 1795849427.755886,
+    "ast_hash": "c12036cac6fef1aa05b0f7d5234f5c06",
     "semantic_hash": ""
   },
   "services/api/papertrail/api/workspaces.py": {
@@ -762,15 +756,15 @@
     "semantic_hash": ""
   },
   "apps/web/src/components/AgentPanel.tsx": {
-    "mtime": 1795847986.3405492,
-    "seen": 1795849012.280517,
-    "ast_hash": "10b2f5c53cd24d9a7288f28d7d0a337b",
+    "mtime": 1795849071.9833214,
+    "seen": 1795849427.755102,
+    "ast_hash": "743433e902ef5fd7a7ac1778c23bb1e6",
     "semantic_hash": ""
   },
   "apps/web/src/components/Layout.tsx": {
-    "mtime": 1795848198.218618,
-    "seen": 1795849012.2805178,
-    "ast_hash": "a207e8a2519dce3b5a9c001be12021ac",
+    "mtime": 1795849339.1848512,
+    "seen": 1795849427.7551029,
+    "ast_hash": "bf100f4a597ea4bd24bc79afa656a6fc",
     "semantic_hash": ""
   },
   "apps/web/src/components/Markdown.tsx": {
@@ -804,9 +798,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/lib/hooks.ts": {
-    "mtime": 1795848198.218246,
-    "seen": 1795849012.2805219,
-    "ast_hash": "a746ec937f9b6b53937b018b5c9de9e5",
+    "mtime": 1795849189.517681,
+    "seen": 1795849427.7551959,
+    "ast_hash": "33019f9ef9b6b39fa68aada509ab1fa8",
     "semantic_hash": ""
   },
   "apps/web/src/lib/theme.ts": {
@@ -816,9 +810,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/lib/types.ts": {
-    "mtime": 1795847905.597559,
-    "seen": 1795849012.280523,
-    "ast_hash": "686e8a0ce9cd7605da4a1727b98450a7",
+    "mtime": 1795849189.516932,
+    "seen": 1795849427.7552152,
+    "ast_hash": "c692b79ae53170fc6d6b24dfd75ad8b5",
     "semantic_hash": ""
   },
   "apps/web/src/main.tsx": {
@@ -864,9 +858,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/pages/Today.tsx": {
-    "mtime": 1795848246.3635828,
-    "seen": 1795849012.2805278,
-    "ast_hash": "0e88891539a33c119b7ffd59db7cb1df",
+    "mtime": 1795849339.1849802,
+    "seen": 1795849427.75534,
+    "ast_hash": "d22f708566365add0744ba7baf27021d",
     "semantic_hash": ""
   },
   "apps/web/src/test/markdown.test.tsx": {
@@ -918,15 +912,15 @@
     "semantic_hash": ""
   },
   "evals/reports/latest.json": {
-    "mtime": 1795848816.9726844,
-    "seen": 1795849012.280805,
-    "ast_hash": "86d30f9b4af986011bb6796c902e9857",
+    "mtime": 1795849270.7342992,
+    "seen": 1795849427.75572,
+    "ast_hash": "86efe3dc67739ac28914289719a7913d",
     "semantic_hash": ""
   },
   "evals/run.py": {
-    "mtime": 1795848983.0228603,
-    "seen": 1795849012.2808058,
-    "ast_hash": "c0fb02cbccfdb95620f08d95ee963b6a",
+    "mtime": 1795849402.6037521,
+    "seen": 1795849427.7557209,
+    "ast_hash": "fae24d55d178c9d5894cb33ac5cf6a72",
     "semantic_hash": ""
   },
   "services/api/papertrail/mcp_server.py": {
@@ -954,9 +948,9 @@
     "semantic_hash": ""
   },
   "services/api/tests/unit/test_trust.py": {
-    "mtime": 1795848953.5102146,
-    "seen": 1795849012.281934,
-    "ast_hash": "26859e033e962ea9f4c01fdcfc1c265a",
+    "mtime": 1795849241.057838,
+    "seen": 1795849427.757056,
+    "ast_hash": "cfcd9c0198f69c86f1be98bccba32f9a",
     "semantic_hash": ""
   },
   ".kiro/specs/agent-core/design.md": {
@@ -990,9 +984,9 @@
     "semantic_hash": ""
   },
   ".kiro/specs/daily-digest/tasks.md": {
-    "mtime": 1795849008.277131,
-    "seen": 1795849012.282055,
-    "ast_hash": "5307d424d62c1adfe48824d5a5c13045",
+    "mtime": 1795849120.5285628,
+    "seen": 1795849427.757258,
+    "ast_hash": "afb750130b449057191f718cb43e6e42",
     "semantic_hash": ""
   },
   "apps/web/index.html": {
@@ -1008,15 +1002,15 @@
     "semantic_hash": ""
   },
   "docs/KIRO_USAGE.md": {
-    "mtime": 1795848742.1010818,
-    "seen": 1795849012.2822258,
-    "ast_hash": "c8c8fca2ab316684d8c9429a5e212ca8",
+    "mtime": 1795849258.6396792,
+    "seen": 1795849427.757476,
+    "ast_hash": "82b20a190ed48b3b31d2e2a3323f0528",
     "semantic_hash": ""
   },
   "docs/OWNER_TODO.md": {
-    "mtime": 1795848773.4406652,
-    "seen": 1795849012.2822258,
-    "ast_hash": "5800efa3b07e417e3c82eba1c0ecc834",
+    "mtime": 1795849382.4889174,
+    "seen": 1795849427.757477,
+    "ast_hash": "ed2e902bc103b66c94d0bfa6ba4646ec",
     "semantic_hash": ""
   },
   "docs/SECURITY.md": {
@@ -1050,9 +1044,9 @@
     "semantic_hash": ""
   },
   "evals/reports/latest.md": {
-    "mtime": 1795848816.9727852,
-    "seen": 1795849012.282272,
-    "ast_hash": "f08038a56738bfeb97fb83f2c581ac60",
+    "mtime": 1795849270.73439,
+    "seen": 1795849427.7575932,
+    "ast_hash": "daae3491bab5a7a4964a8e92c18b8f79",
     "semantic_hash": ""
   },
   "render.yaml": {
@@ -1071,6 +1065,48 @@
     "mtime": 1795848902.2649035,
     "seen": 1795849012.28239,
     "ast_hash": "4b7f5c39db70495dc00c68cc194f4d2a",
+    "semantic_hash": ""
+  },
+  "services/api/papertrail/digest/__init__.py": {
+    "mtime": 1795849035.2897165,
+    "seen": 1795849427.756144,
+    "ast_hash": "7038e5ab5b85ee98861ce6f34080aa9a",
+    "semantic_hash": ""
+  },
+  "services/api/papertrail/digest/service.py": {
+    "mtime": 1795849143.417876,
+    "seen": 1795849427.756145,
+    "ast_hash": "9766761cd9469ff5b8568e0469ec351b",
+    "semantic_hash": ""
+  },
+  "services/api/tests/unit/test_digest.py": {
+    "mtime": 1795849143.450776,
+    "seen": 1795849427.757001,
+    "ast_hash": "ce0a4d71d0be74e1c8d7485c1e09ee5e",
+    "semantic_hash": ""
+  },
+  ".kiro/specs/ocr-intake/design.md": {
+    "mtime": 1795849382.4366841,
+    "seen": 1795849427.757259,
+    "ast_hash": "49a6ece867ff64c4e5e88681b28f88a4",
+    "semantic_hash": ""
+  },
+  ".kiro/specs/ocr-intake/requirements.md": {
+    "mtime": 1795849382.4345398,
+    "seen": 1795849427.757259,
+    "ast_hash": "6bac5a6902adc439a383764a664ea04a",
+    "semantic_hash": ""
+  },
+  ".kiro/specs/ocr-intake/tasks.md": {
+    "mtime": 1795849382.4386184,
+    "seen": 1795849427.75726,
+    "ast_hash": "f52571b750f6f71b22c3e0e299007058",
+    "semantic_hash": ""
+  },
+  "docs/RESUME_BULLETS.md": {
+    "mtime": 1795849042.098717,
+    "seen": 1795849427.757492,
+    "ast_hash": "fd63ec0458f30bf1cc8c1e5d52a771fc",
     "semantic_hash": ""
   }
 }

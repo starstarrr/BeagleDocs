@@ -2,6 +2,15 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-28 — Day 1: OCR, sharing, account controls, observability
+
+Owner decision: stop optimizing for Kiro/hackathon rules; build the product.
+- OCR for scans/photos (Azure AI Document Intelligence, keyless), page-aware, budgeted, retried; Terraform F0.
+- Workspace sharing (owner/editor/viewer), read-only agent for viewers; Settings page with new workspace packs.
+- Account export (JSON), account delete with re-auth, workspace delete (blobs first, then cascade under RLS).
+- Prometheus `/metrics` (route-template labels; FastAPI nested-router quirk handled) + OpenTelemetry spans.
+- 139 Python tests green; mypy strict (70 files); web build OK; checked Settings + workspace creation in browser.
+
 ## 2026-11-28 — Night 1, later: Kiro digest, UX polish, CI pre-flight
 
 - Kiro CLI implemented a second spec, `daily-digest` (27 tests, `GET /digest`); wired into the UI as the morning
