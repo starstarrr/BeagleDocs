@@ -29,6 +29,7 @@ azure = [
   "azure-storage-blob>=12.23",
   "azure-identity>=1.19",
   "azure-monitor-opentelemetry>=1.6",
+  "azure-ai-documentintelligence>=1.0",
 ]
 llm = ["openai>=1.55", "anthropic>=0.40"]
 mcp = ["mcp>=2.0"]

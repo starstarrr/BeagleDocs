@@ -55,3 +55,9 @@ variable "global_daily_usd_cap" {
   type        = number
   default     = 3
 }
+
+variable "enable_ocr" {
+  description = "Create an Azure AI Document Intelligence account for OCR of scans and photos (F0 free tier: 500 pages/month)"
+  type        = bool
+  default     = true
+}

@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     user_daily_token_budget: int = 400_000
     global_daily_usd_cap: float = 5.0
 
+    # OCR (Azure AI Document Intelligence, keyless). Empty = scanned files are rejected with ocr_not_configured.
+    docintel_endpoint: str = ""
+    ocr_max_pages: int = 50
+
     # Storage
     storage_backend: Literal["local", "azure_blob"] = "local"
     storage_dir: str = "storage"

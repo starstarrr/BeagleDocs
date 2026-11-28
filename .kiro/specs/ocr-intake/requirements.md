@@ -1,6 +1,6 @@
 # Requirements: OCR intake (scanned PDFs and photos)
 
-> Ready for the owner to implement **in the Kiro IDE** (spec view → "Start task"). Not implemented yet.
+> Implemented 2026-11-28 (adapter, sniffing, pipeline routing, budget, tests, Terraform, UI).
 
 ## Introduction
 Many important letters arrive as scans or phone photos. Today PaperTrail rejects them with `no_text`. This

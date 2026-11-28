@@ -69,6 +69,9 @@ class LlmGateway:
     async def _check_budget(self, user_id: uuid.UUID | None) -> None:
         if self.is_offline or not self.record_usage:
             return
+        await self._check_budget_any(user_id)
+
+    async def _check_budget_any(self, user_id: uuid.UUID | None) -> None:
         since = datetime.now(UTC) - timedelta(days=1)
         async with global_session() as s:
             total_usd = (
@@ -122,6 +125,39 @@ class LlmGateway:
                 await s.commit()
         except Exception:  # usage logging must never break the user's request
             log.warning("llm_usage_log_failed", exc_info=True)
+
+    async def charge(
+        self,
+        *,
+        user_id: uuid.UUID | None,
+        workspace_id: uuid.UUID | None,
+        model: str,
+        purpose: Purpose,
+        tokens_in: int,
+    ) -> None:
+        """Budget-check and record a non-chat AI cost (e.g. OCR pages). Raises BudgetExceeded when over."""
+        if not self.record_usage:
+            return
+        await self._check_budget_any(user_id)
+        if self.record_usage:
+            try:
+                async with global_session() as s:
+                    s.add(
+                        LlmUsage(
+                            user_id=user_id,
+                            workspace_id=workspace_id,
+                            provider="azure",
+                            model=model,
+                            purpose=purpose,
+                            tokens_in=tokens_in,
+                            tokens_out=0,
+                            cost_usd=cost_usd(model, tokens_in, 0),
+                            ok=True,
+                        )
+                    )
+                    await s.commit()
+            except Exception:
+                log.warning("usage_log_failed", exc_info=True)
 
     def available(self) -> bool:
         return not self.is_offline and self.breaker.allow()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 import time
 import uuid
@@ -18,7 +19,9 @@ from papertrail.db.models import Chunk, Document, Workspace
 from papertrail.db.session import scoped_session
 from papertrail.extraction.service import persist_extraction, run_extraction
 from papertrail.ingestion.chunker import chunk_pages
-from papertrail.ingestion.parsers import ParseError, parse
+from papertrail.ingestion.ocr import get_ocr
+from papertrail.ingestion.parsers import ParsedDocument, ParseError, from_ocr_pages, parse
+from papertrail.ingestion.sniff import PDF
 from papertrail.llm.gateway import get_gateway
 
 log = logging.getLogger(__name__)
@@ -74,8 +77,10 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
             asyncio.to_thread(parse, data, mime, settings.max_pages), PARSE_TIMEOUT_S
         )
     except ParseError as e:
-        await _mark_failed(workspace_id, document_id, e.code)
-        raise PermanentFailure(e.message, code=e.code) from e
+        if e.code != "no_text":
+            await _mark_failed(workspace_id, document_id, e.code)
+            raise PermanentFailure(e.message, code=e.code) from e
+        parsed = await _ocr(workspace_id, document_id, data, mime, uploaded_by)
     except TimeoutError as e:
         await _mark_failed(workspace_id, document_id, "parse_timeout")
         raise PermanentFailure("Parsing took too long", code="parse_timeout") from e
@@ -163,6 +168,37 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
         )
     log.info("document_ingested", extra=result)
     return result
+
+
+async def _ocr(
+    workspace_id: uuid.UUID, document_id: uuid.UUID, data: bytes, mime: str, user_id: uuid.UUID | None
+) -> ParsedDocument:
+    """Scanned PDF or photo: OCR it if configured. Transient OCR errors propagate so the job retries."""
+    settings = get_settings()
+    client = get_ocr()
+    if client is None:
+        await _mark_failed(workspace_id, document_id, "ocr_not_configured")
+        raise PermanentFailure("This looks like a scan; OCR is not configured", code="ocr_not_configured")
+    pages = 1
+    if mime == PDF:
+        from pypdf import PdfReader
+
+        pages = len(PdfReader(io.BytesIO(data)).pages)
+        if pages > settings.ocr_max_pages:
+            await _mark_failed(workspace_id, document_id, "too_many_pages")
+            raise PermanentFailure("Too many pages to OCR", code="too_many_pages")
+    await get_gateway().charge(
+        user_id=user_id,
+        workspace_id=workspace_id,
+        model="docintel-read",
+        purpose="ocr",
+        tokens_in=1000 * (pages if mime == PDF else 1),
+    )
+    try:
+        return from_ocr_pages(await client.read(data, mime))
+    except ParseError as e:
+        await _mark_failed(workspace_id, document_id, e.code)
+        raise PermanentFailure(e.message, code=e.code) from e
 
 
 async def _mark_failed(workspace_id: uuid.UUID, document_id: uuid.UUID, code: str) -> None:

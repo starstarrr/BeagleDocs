@@ -170,6 +170,26 @@ resource "azurerm_role_assignment" "app_openai" {
   principal_id         = azurerm_user_assigned_identity.app.principal_id
 }
 
+# ---------- Document Intelligence for OCR (keyless) ----------
+resource "azurerm_cognitive_account" "docintel" {
+  count                 = var.enable_ocr ? 1 : 0
+  name                  = "${var.name}-ocr-${local.suffix}"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  kind                  = "FormRecognizer"
+  sku_name              = "F0"
+  custom_subdomain_name = "${var.name}-ocr-${local.suffix}"
+  local_auth_enabled    = false
+  tags                  = local.tags
+}
+
+resource "azurerm_role_assignment" "app_docintel" {
+  count                = var.enable_ocr ? 1 : 0
+  scope                = azurerm_cognitive_account.docintel[0].id
+  role_definition_name = "Cognitive Services User"
+  principal_id         = azurerm_user_assigned_identity.app.principal_id
+}
+
 # ---------- Container Apps (KEDA-scaled; API scales to zero) ----------
 resource "azurerm_container_app_environment" "main" {
   name                       = "${var.name}-env"
@@ -191,6 +211,7 @@ locals {
       AZURE_CLIENT_ID                      = azurerm_user_assigned_identity.app.client_id
       PAPERTRAIL_LLM_PROVIDER              = var.enable_openai ? "azure_openai" : "offline"
     },
+    var.enable_ocr ? { PAPERTRAIL_DOCINTEL_ENDPOINT = azurerm_cognitive_account.docintel[0].endpoint } : {},
     var.enable_openai ? {
       PAPERTRAIL_AZURE_OPENAI_ENDPOINT             = azurerm_cognitive_account.openai[0].endpoint
       PAPERTRAIL_AZURE_OPENAI_CHAT_DEPLOYMENT      = azurerm_cognitive_deployment.chat[0].name

@@ -56,7 +56,7 @@ def _pdf(data: bytes, max_pages: int) -> ParsedDocument:
     except PdfReadError as e:
         raise ParseError("Could not read this PDF", code="pdf_unreadable") from e
     if not any(pages):
-        raise ParseError("No text found (scanned PDF? OCR is on the roadmap)", code="no_text")
+        raise ParseError("No text layer found (scanned PDF)", code="no_text")
     created = None
     try:
         meta_date = reader.metadata.creation_date if reader.metadata else None
@@ -107,6 +107,8 @@ def _email(data: bytes) -> ParsedDocument:
 
 
 def parse(data: bytes, mime: str, max_pages: int = 300) -> ParsedDocument:
+    if mime in types.IMAGES:
+        raise ParseError("Images need OCR", code="no_text")
     if mime == types.PDF:
         return _pdf(data, max_pages)
     if mime == types.DOCX:
@@ -117,3 +119,10 @@ def parse(data: bytes, mime: str, max_pages: int = 300) -> ParsedDocument:
     if mime == types.HTML:
         return _html(text)
     return ParsedDocument(pages=[clean(text)])
+
+
+def from_ocr_pages(pages: list[str]) -> ParsedDocument:
+    cleaned = [clean(p) for p in pages]
+    if not any(cleaned):
+        raise ParseError("OCR found no readable text", code="no_text")
+    return ParsedDocument(pages=cleaned)

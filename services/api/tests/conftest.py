@@ -102,12 +102,21 @@ def database_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 async def client(database_url: str) -> AsyncIterator[object]:
     import httpx
 
+    from papertrail.core import ratelimit
     from papertrail.db import session as db_session
     from papertrail.llm import gateway
     from papertrail.main import create_app
 
     await db_session.dispose()
     gateway.set_gateway(None)
+    for limiter in (
+        ratelimit.auth_limiter,
+        ratelimit.upload_limiter,
+        ratelimit.agent_limiter,
+        ratelimit.demo_limiter,
+        ratelimit.api_limiter,
+    ):
+        limiter._hits.clear()  # each test starts with fresh in-process limits
     app = create_app()
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(

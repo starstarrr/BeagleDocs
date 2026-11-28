@@ -9,7 +9,16 @@ import { bytes, fmtDate } from "../lib/format";
 import { useDocuments, useWorkspaceId } from "../lib/hooks";
 import type { DocumentDetail, DocumentItem } from "../lib/types";
 
-const ACCEPT = ".pdf,.docx,.txt,.md,.html,.htm,.eml";
+const ACCEPT = ".pdf,.docx,.txt,.md,.html,.htm,.eml,.png,.jpg,.jpeg,.tif,.tiff";
+
+const ERROR_TEXT: Record<string, string> = {
+  ocr_not_configured: "This looks like a scan or photo. Text recognition (OCR) is not switched on for this server yet.",
+  ocr_failed: "Text recognition could not read this file.",
+  no_text: "No readable text was found.",
+  pdf_encrypted: "This PDF is password-protected.",
+  too_many_pages: "This file has too many pages.",
+  parse_timeout: "Reading this file took too long.",
+};
 
 export function Documents() {
   const wsId = useWorkspaceId();
@@ -35,14 +44,14 @@ export function Documents() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Documents" subtitle="PDF, Word, email (.eml), HTML or text, up to 20 MB each. Everything stays in this workspace." />
+      <PageHeader title="Documents" subtitle="PDF, Word, email (.eml), HTML, text, or a photo/scan of a letter, up to 20 MB each. Everything stays in this workspace." />
       <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
         className={clsx("card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed p-10 text-center transition", drag && "border-accent bg-accent-soft")}
         onClick={() => input.current?.click()} role="button" tabIndex={0}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") input.current?.click(); }}>
         <UploadCloud size={32} className="text-accent" aria-hidden />
         <p className="font-medium">Drop documents here or click to choose</p>
-        <p className="text-xs text-ink-faint">Scholarship guides, offer letters, permits, syllabi, statements, emails</p>
+        <p className="text-xs text-ink-faint">Scholarship guides, offer letters, permits, syllabi, statements, emails, phone photos of letters</p>
         <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => e.target.files && void send(e.target.files)} />
       </div>
       {errors.map((e) => <p key={e} role="alert" className="text-sm text-danger">{e}</p>)}
@@ -77,7 +86,7 @@ function DocCard({ d }: { d: DocumentItem }) {
       </div>
       {d.summary && <p className="line-clamp-3 text-sm text-ink-soft">{d.summary}</p>}
       {d.duplicate_of && <p className="inline-flex items-center gap-1 text-xs text-warn"><Copy size={12} /> Near-duplicate of another document; its deadlines were not counted twice.</p>}
-      {d.status === "failed" && <p className="text-xs text-danger">Could not read this file ({d.error_code}).</p>}
+      {d.status === "failed" && <p className="text-xs text-danger">{ERROR_TEXT[d.error_code ?? ""] ?? `Could not read this file (${d.error_code}).`}</p>}
       <div className="mt-auto flex gap-1 pt-1">
         <button className="btn btn-ghost px-2 py-1 text-xs" onClick={async () => { await post(`/workspaces/${wsId}/documents/${d.id}/reprocess`); refresh(); }}><RotateCcw size={12} /> Re-read</button>
         <button className="btn btn-ghost px-2 py-1 text-xs" onClick={async () => { if (confirm(`Delete ${d.filename} and its obligations?`)) { await del(`/workspaces/${wsId}/documents/${d.id}`); refresh(); } }}><Trash2 size={12} /> Delete</button>

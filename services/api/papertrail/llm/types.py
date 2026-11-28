@@ -7,7 +7,7 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel
 
-Purpose = Literal["extract", "agent", "critic", "summary", "embed"]
+Purpose = Literal["extract", "agent", "critic", "summary", "embed", "ocr"]
 
 
 @dataclass(frozen=True)

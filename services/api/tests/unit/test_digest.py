@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import uuid
 from datetime import date
 
@@ -371,7 +372,11 @@ def test_hypothesis_html_no_unescaped_lt_from_titles(
     # Collect every title and conflict message fed in
     user_strings = [it.title for it in items] + [c.message for c in conflicts]
 
+    # Strip the fixed markup the renderer itself emits; whatever '<' remains must have come from user text.
+    import re
+
+    text_only = re.sub(r"</?(?:p|strong|h3|ul|li|span|em|br)\b[^>]*>", "", output)
+    assert "<" not in text_only, f"Unescaped '<' from user input in HTML: {output!r}"
     for s in user_strings:
         if "<" in s:
-            # The raw string must not appear verbatim in the HTML output
-            assert s not in output, f"Unescaped user string found in HTML: {s!r}"
+            assert html.escape(s) in output

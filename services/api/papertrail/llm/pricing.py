@@ -11,6 +11,7 @@ PRICES: dict[str, tuple[float, float]] = {
     "gpt-4.1-mini": (0.40, 1.60),
     "text-embedding-3-small": (0.02, 0.0),
     "offline": (0.0, 0.0),
+    "docintel-read": (1.50, 0.0),  # $1.50 per 1,000 pages, logged as 1,000 tokens per page
 }
 _FALLBACK = (10.0, 50.0)
 

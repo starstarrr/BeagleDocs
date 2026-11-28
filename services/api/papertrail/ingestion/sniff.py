@@ -13,6 +13,10 @@ TEXT = "text/plain"
 MARKDOWN = "text/markdown"
 HTML = "text/html"
 EMAIL = "message/rfc822"
+PNG = "image/png"
+JPEG = "image/jpeg"
+TIFF = "image/tiff"
+IMAGES = (PNG, JPEG, TIFF)
 
 _MAX_DOCX_ENTRIES = 2_000
 _MAX_DOCX_UNCOMPRESSED = 100 * 1024 * 1024  # zip-bomb guard
@@ -22,6 +26,12 @@ def sniff(data: bytes, filename: str) -> str:
     head = data[:2048]
     if head.startswith(b"%PDF-"):
         return PDF
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return PNG
+    if head.startswith(b"\xff\xd8\xff"):
+        return JPEG
+    if head.startswith((b"II*\x00", b"MM\x00*")):
+        return TIFF
     if head.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
