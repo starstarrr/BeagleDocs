@@ -34,7 +34,7 @@ jobs:
       API_APP: ${{ vars.AZURE_API_APP }}
       WORKER_APP: ${{ vars.AZURE_WORKER_APP }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: azure/login@v2
