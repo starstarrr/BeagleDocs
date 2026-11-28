@@ -8,6 +8,7 @@ import { DocumentView, Documents } from "./pages/Documents";
 import { GraphPage } from "./pages/Graph";
 import { Landing } from "./pages/Landing";
 import { Profile } from "./pages/Profile";
+import { Settings } from "./pages/Settings";
 import { Timeline } from "./pages/Timeline";
 import { Today } from "./pages/Today";
 
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="timeline" element={<Timeline />} />
         <Route path="graph" element={<GraphPage />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

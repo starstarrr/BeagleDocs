@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from papertrail import __version__, engine
-from papertrail.api import agent, auth, obligations, workspaces
+from papertrail.api import account, agent, auth, members, obligations, workspaces
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError
 from papertrail.core.ratelimit import api_limiter
@@ -161,7 +161,14 @@ def create_app() -> FastAPI:
             "demo_enabled": settings.demo_enabled,
         }
 
-    for r in (auth.router, workspaces.router, obligations.router, agent.router):
+    for r in (
+        auth.router,
+        workspaces.router,
+        obligations.router,
+        agent.router,
+        members.router,
+        account.router,
+    ):
         app.include_router(r, prefix="/api")
 
     if WEB_DIST.is_dir():

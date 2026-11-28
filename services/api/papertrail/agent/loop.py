@@ -55,7 +55,9 @@ async def run_agent(
     question: str,
     history: list[tuple[str, str]] | None = None,
     today: date | None = None,
+    read_only: bool = False,
 ) -> AsyncIterator[dict[str, Any]]:
+    """read_only=True (workspace viewers) exposes only `read` tools: no approvals, no saved facts."""
     settings = get_settings()
     gw = get_gateway()
     today = today or datetime.now(UTC).date()
@@ -94,7 +96,9 @@ async def run_agent(
     for q, a in (history or [])[-3:]:  # short conversational memory; long-term memory lives in facts
         messages += [Message("user", q[:2000]), Message("assistant", a[:3000])]
     messages.append(Message("user", question))
-    tool_specs = [t.spec for t in TOOLS]
+    allowed = [t for t in TOOLS if not read_only or t.effect == "read"]
+    tool_specs = [t.spec for t in allowed]
+    allowed_names = {t.spec.name for t in allowed}
     answer = ""
     evidence_parts: list[str] = []
     ctx_sources: list[Any] = []
@@ -140,7 +144,7 @@ async def run_agent(
                     approvals=approvals,
                 )
                 for call in completion.tool_calls:
-                    tool = TOOL_BY_NAME.get(call.name)
+                    tool = TOOL_BY_NAME.get(call.name) if call.name in allowed_names else None
                     yield _event(
                         "tool_call",
                         step=step,

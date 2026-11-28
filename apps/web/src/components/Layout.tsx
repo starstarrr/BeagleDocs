@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Bot, FileText, GanttChartSquare, Ghost, LayoutDashboard, LogOut, Moon, Network, Sun, UserRound, X } from "lucide-react";
+import { Bot, FileText, GanttChartSquare, Ghost, LayoutDashboard, LogOut, Moon, Network, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -13,6 +13,7 @@ const NAV = [
   { to: "timeline", label: "Timeline", icon: GanttChartSquare },
   { to: "graph", label: "Context graph", icon: Network },
   { to: "profile", label: "About me", icon: UserRound },
+  { to: "settings", label: "Settings & sharing", icon: SettingsIcon },
 ];
 
 export function ThemeToggle() {

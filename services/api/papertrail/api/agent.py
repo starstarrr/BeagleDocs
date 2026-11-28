@@ -32,7 +32,14 @@ async def ask(access: WorkspaceDep, body: AskIn) -> StreamingResponse:
     today = local_today(access.timezone)
 
     async def stream() -> AsyncIterator[str]:
-        async for event in run_agent(access.workspace_id, access.user.id, body.question, body.history, today):
+        async for event in run_agent(
+            access.workspace_id,
+            access.user.id,
+            body.question,
+            body.history,
+            today,
+            read_only=access.role == "viewer",
+        ):
             yield f"event: {event['type']}\ndata: {json.dumps(event, default=str)}\n\n"
 
     return StreamingResponse(
