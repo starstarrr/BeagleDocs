@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Logo } from "../components/Layout";
 import { api, post } from "../lib/api";
 import type { Workspace } from "../lib/types";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,6 +50,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             minLength={mode === "register" ? 10 : 1} autoComplete={mode === "login" ? "current-password" : "new-password"} />
           {mode === "register" && <span className="mt-1 block text-xs text-ink-faint">At least 10 characters.</span>}
         </label>
+        {mode === "login" && params.get("reset") && <p role="status" className="text-sm text-ok">Password saved. Sign in with the new one.</p>}
+        {mode === "login" && <Link className="link block text-sm" to="/forgot-password">Forgot your password?</Link>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <button className="btn btn-primary w-full justify-center" disabled={busy}>{mode === "login" ? "Sign in" : "Create account"}</button>
         <p className="text-center text-sm text-ink-soft">

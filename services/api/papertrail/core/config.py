@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     user_daily_token_budget: int = 400_000
     global_daily_usd_cap: float = 5.0
 
+    # Email (password reset, reminders). "log" keeps mail local; "smtp" sends through any SMTP provider.
+    email_backend: Literal["log", "smtp"] = "log"
+    email_from: str = "PaperTrail <no-reply@papertrail.invalid>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    reminders_enabled: bool = True
+
     # OCR (Azure AI Document Intelligence, keyless). Empty = scanned files are rejected with ocr_not_configured.
     docintel_endpoint: str = ""
     ocr_max_pages: int = 50
