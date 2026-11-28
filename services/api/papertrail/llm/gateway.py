@@ -11,12 +11,14 @@ import asyncio
 import logging
 import time
 import uuid
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
+from papertrail import metrics
 from papertrail.core.config import Settings, get_settings
 from papertrail.core.errors import BudgetExceeded, UpstreamError
 from papertrail.db.models import LlmUsage
@@ -24,6 +26,7 @@ from papertrail.db.session import global_session
 from papertrail.llm.pricing import cost_usd
 from papertrail.llm.providers.offline import OfflineProvider, hash_embed
 from papertrail.llm.types import Completion, Message, Provider, Purpose, ToolSpec
+from papertrail.metrics import span
 
 log = logging.getLogger(__name__)
 
@@ -105,6 +108,9 @@ class LlmGateway:
         tokens_out: int,
         ok: bool,
     ) -> None:
+        metrics.LLM_CALLS.labels(self.provider.name, purpose, "ok" if ok else "error").inc()
+        metrics.LLM_TOKENS.labels(self.provider.name, "in").inc(tokens_in)
+        metrics.LLM_TOKENS.labels(self.provider.name, "out").inc(tokens_out)
         if self.is_offline or not self.record_usage:
             return
         try:
@@ -159,6 +165,16 @@ class LlmGateway:
             except Exception:
                 log.warning("usage_log_failed", exc_info=True)
 
+    async def _timed[R](self, coro: Awaitable[R], purpose: Purpose) -> R:
+        """Provider call with timeout, a tracing span and a latency histogram."""
+        started = time.monotonic()
+        try:
+            with span("llm.call", provider=self.provider.name, purpose=purpose):
+                return await asyncio.wait_for(coro, timeout=self.settings.llm_timeout_seconds)
+        finally:
+            metrics.LLM_LATENCY.labels(self.provider.name, purpose).observe(time.monotonic() - started)
+            metrics.BREAKER_OPEN.set(1 if self.breaker.opened_at is not None else 0)
+
     def available(self) -> bool:
         return not self.is_offline and self.breaker.allow()
 
@@ -178,11 +194,11 @@ class LlmGateway:
         if self.available():
             try:
                 await self._check_budget(user_id)
-                result = await asyncio.wait_for(
+                result = await self._timed(
                     self.provider.complete(
                         system=system, messages=messages, tools=tools, max_tokens=max_tokens, purpose=purpose
                     ),
-                    timeout=self.settings.llm_timeout_seconds,
+                    purpose,
                 )
                 self.breaker.success()
                 await self._log(
@@ -234,11 +250,11 @@ class LlmGateway:
             await self._check_budget(user_id)
             for attempt in range(2):  # one retry on invalid output
                 try:
-                    parsed, tin, tout, model = await asyncio.wait_for(
+                    parsed, tin, tout, model = await self._timed(
                         self.provider.structured(
                             system=system, user=user, schema=schema, max_tokens=max_tokens, purpose=purpose
                         ),
-                        timeout=self.settings.llm_timeout_seconds,
+                        purpose,
                     )
                     self.breaker.success()
                     await self._log(

@@ -18,6 +18,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from papertrail import metrics
 from papertrail.agent import critic
 from papertrail.agent.tools import TOOL_BY_NAME, TOOLS, ToolContext
 from papertrail.core.config import get_settings
@@ -25,6 +26,7 @@ from papertrail.db.models import AgentRun, MemoryFact, Workspace
 from papertrail.db.session import scoped_session
 from papertrail.llm.gateway import get_gateway
 from papertrail.llm.types import Message
+from papertrail.metrics import span
 from papertrail.packs import get_pack
 
 log = logging.getLogger(__name__)
@@ -153,6 +155,8 @@ async def run_agent(
                         effect=tool.effect if tool else "unknown",
                     )
                     t0 = time.perf_counter()
+                    tool_span = span("agent.tool", tool=call.name, step=step)
+                    tool_span.__enter__()
                     if tool is None:
                         content, summary, is_error = f"Unknown tool {call.name}", "unknown tool", True
                     else:
@@ -163,6 +167,8 @@ async def run_agent(
                             content, summary, is_error = "Tool timed out.", "timed out", True
                         except (ValueError, TypeError, KeyError) as e:
                             content, summary, is_error = f"Tool error: {type(e).__name__}", "error", True
+                    tool_span.__exit__(None, None, None)
+                    metrics.TOOL_CALLS.labels(call.name, "error" if is_error else "ok").inc()
                     ms = round((time.perf_counter() - t0) * 1000)
                     trace.append(
                         {
@@ -215,6 +221,8 @@ async def run_agent(
         citations = [asdict(src) for src in ctx_sources if src.label in cited]
         yield _event("answer", text=answer, citations=citations, degraded=degraded_any)
         status = "done"
+        metrics.AGENT_RUNS.labels("done", str(verdict.ok).lower()).inc()
+        metrics.AGENT_STEPS.observe(len(trace))
     except Exception:
         log.exception("agent_run_failed")
         answer, citations, status = (
@@ -222,6 +230,7 @@ async def run_agent(
             [],
             "failed",
         )
+        metrics.AGENT_RUNS.labels("failed", "false").inc()
         yield _event("error", message=answer)
 
     async with scoped_session(workspace_id) as s:

@@ -30,6 +30,9 @@ automatically; **Open** = not done.
 | Cost | Per-user daily token budget, global daily USD cap, per-call timeout, circuit breaker; over budget → offline mode instead of failure | Implemented | `llm/gateway.py` |
 | Rate limits | Auth 10/min, uploads 30/h, agent 20/5 min, demo 5/h per IP, API 300/min per IP (in-process; mirror at Cloudflare for multi-replica) | Implemented | `core/ratelimit.py` |
 | Headers | CSP (`script-src 'self'`), frame-ancestors none, nosniff, Referrer-Policy, Permissions-Policy, HSTS in prod, `no-store` on API | Implemented | `main.py` |
+| Metrics | `/metrics` disabled in prod unless `PAPERTRAIL_METRICS_TOKEN` is set; Bearer compared in constant time; labels are route templates, never ids | Verified (labels) | `test_metrics_endpoint_exposes_bounded_route_labels` |
+| Sharing | Owner-only member management; viewers are read-only (server-side) and get a read-only agent; member emails hidden from non-owners | Verified | `test_sharing_account.py` |
+| Account | Full JSON export; deletion requires password re-auth, removes stored files then cascades | Verified | `test_export_and_delete_account` |
 | Logging | Structured JSON with request ids; never logs document text, prompts, tokens or secrets; audit trail for auth, uploads, deletes, approvals | Implemented | `observability.py`, `audit.py` |
 | Secrets | Prod refuses to start with a default/short secret key or insecure cookies; secrets only in Key Vault / platform env | Verified (config validator) | `core/config.py` |
 | Supply chain | CodeQL (Python, TS, C++, Actions), gitleaks, pip-audit, npm audit, Trivy image scan, Dependabot, SBOM + provenance attestation on images | Implemented (runs in CI) | `.github/workflows/` |

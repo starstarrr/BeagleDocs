@@ -10,17 +10,18 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from papertrail import __version__, engine
+from papertrail import __version__, engine, metrics
 from papertrail.api import account, agent, auth, members, obligations, workspaces
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError
 from papertrail.core.ratelimit import api_limiter
+from papertrail.core.security import constant_time_equals
 from papertrail.db.session import dispose, global_session
 from papertrail.llm.gateway import get_gateway
 from papertrail.observability import request_id_var, setup
@@ -95,7 +96,12 @@ def create_app() -> FastAPI:
             response = await call_next(request)
         finally:
             request_id_var.reset(token)
-        ms = round((time.perf_counter() - started) * 1000, 1)
+        elapsed = time.perf_counter() - started
+        ms = round(elapsed * 1000, 1)
+        route = _route_template(app, request)
+        if route and route.startswith(("/api/", "/healthz", "/readyz")):
+            metrics.HTTP_REQUESTS.labels(request.method, route, str(response.status_code)).inc()
+            metrics.HTTP_LATENCY.labels(request.method, route).observe(elapsed)
         response.headers["X-Request-ID"] = rid
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -150,6 +156,16 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=503, content={"status": "db_unavailable"})
         return JSONResponse({"status": "ready", "engine": engine.BACKEND, "version": __version__})
 
+    @app.get("/metrics", include_in_schema=False)
+    async def metrics_endpoint(request: Request) -> Response:
+        """Prometheus scrape endpoint. In prod it requires PAPERTRAIL_METRICS_TOKEN (Bearer); unset = disabled."""
+        token = settings.metrics_token.get_secret_value()
+        if settings.env == "prod" and not token:
+            return _error(404, "not_found", "Not found", request_id_var.get())
+        if token and not constant_time_equals(request.headers.get("authorization", ""), f"Bearer {token}"):
+            return _error(401, "unauthorized", "Metrics token required", request_id_var.get())
+        return Response(metrics.render(), media_type="text/plain; version=0.0.4")
+
     @app.get("/api/meta")
     async def meta() -> dict[str, object]:
         gw = get_gateway()
@@ -169,7 +185,7 @@ def create_app() -> FastAPI:
         members.router,
         account.router,
     ):
-        app.include_router(r, prefix="/api")
+        app.include_router(r, prefix="/api", dependencies=[Depends(_record_route)])
 
     if WEB_DIST.is_dir():
         app.mount("/assets", StaticFiles(directory=WEB_DIST / "assets"), name="assets")
@@ -184,6 +200,33 @@ def create_app() -> FastAPI:
             return FileResponse(WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
+
+
+def _route_template(app: FastAPI, request: Request) -> str | None:
+    """Route template such as /api/workspaces/{workspace_id}/plan (bounded label values; no raw ids).
+
+    Routes inside included routers record their template via the `_record_route` dependency (FastAPI keeps
+    included routers nested, so the top-level route table does not know their full paths)."""
+    from starlette.routing import Match
+
+    path = request.url.path
+    if not path.startswith(("/api/", "/healthz", "/readyz")):
+        return None
+    recorded = getattr(request.state, "route_template", None)
+    if recorded:
+        return str(recorded)
+    for route in app.router.routes:
+        match, _ = route.matches(request.scope)
+        if match == Match.FULL and getattr(route, "path", None):
+            return str(getattr(route, "path"))  # noqa: B009
+    return "unmatched"
+
+
+async def _record_route(request: Request) -> None:
+    route = request.scope.get("route")
+    template = getattr(route, "path", None)
+    if template:
+        request.state.route_template = template if template.startswith("/api") else "/api" + template
 
 
 def _error(status: int, code: str, message: str, rid: str) -> JSONResponse:

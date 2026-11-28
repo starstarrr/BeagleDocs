@@ -100,3 +100,16 @@ keyed on `current_setting('app.workspace_id')`.
 | Frontend | Served by the API container (same origin) | no CORS, first-party cookies; Cloudflare proxies the custom domain (CDN + WAF + edge rate limits) |
 
 Decision records live in `docs/adr/`.
+
+## Observability
+
+- **Logs:** JSON lines with `request_id` (also returned as `X-Request-ID`); never document text, prompts or secrets.
+- **Metrics:** Prometheus at `/metrics` (route templates as labels, never raw ids). In prod it needs
+  `PAPERTRAIL_METRICS_TOKEN` as a Bearer token; unset means disabled. Series: `papertrail_http_requests_total`,
+  `papertrail_http_request_seconds`, `papertrail_llm_calls_total`, `papertrail_llm_tokens_total`,
+  `papertrail_llm_call_seconds`, `papertrail_llm_breaker_open`, `papertrail_jobs_total`, `papertrail_ingest_seconds`,
+  `papertrail_obligations_total{result="kept|rejected_evidence"}`, `papertrail_agent_runs_total{verified}`,
+  `papertrail_agent_tool_calls_total`, `papertrail_agent_run_tool_calls`.
+- **Traces:** OpenTelemetry spans `llm.call`, `ingest.chunk`, `ingest.extract`, `agent.tool` (ids, counts and
+  timings only); exported to Application Insights when `PAPERTRAIL_APPLICATIONINSIGHTS_CONNECTION_STRING` is set
+  (the Azure Monitor distro also auto-instruments FastAPI, asyncpg and outbound HTTP).

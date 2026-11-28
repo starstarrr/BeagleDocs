@@ -167,3 +167,15 @@ async def test_upload_rejects_bad_files(client: Any) -> None:
     assert r.status_code == 415
     r = await client.post(f"/api/workspaces/{ws}/documents", files={"file": ("e.txt", b"")})
     assert r.status_code == 415
+
+
+async def test_metrics_endpoint_exposes_bounded_route_labels(client: Any) -> None:
+    await _register(client, f"m-{uuid.uuid4().hex[:6]}@example.com")
+    body = (await client.get("/metrics")).text
+    assert "papertrail_http_requests_total" in body
+    assert 'route="/api/workspaces/{workspace_id}/plan"' in body or 'route="/api/workspaces"' in body
+    assert "papertrail_jobs_total" in body or "papertrail_agent_runs_total" in body
+    # raw ids never become label values (cardinality + privacy)
+    import re
+
+    assert not re.search(r'route="[^"]*[0-9a-f]{8}-[0-9a-f]{4}', body)

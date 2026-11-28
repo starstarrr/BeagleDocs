@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete
 
+from papertrail import metrics
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError
 from papertrail.db.models import User
@@ -55,6 +56,7 @@ async def run_one() -> bool:
                 job.status, job.last_error, job.locked_at = "dead", error[:200], None
             else:
                 await queue.fail(s, job, error)
+    metrics.JOBS.labels(kind, "ok" if error is None else ("dead" if permanent else "retry")).inc()
     log.info("job_finished", extra={"job_id": job_id, "kind": kind, "ok": error is None, "error": error})
     return True
 

@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import delete, select, update
 
-from papertrail import engine
+from papertrail import engine, metrics
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError, UpstreamError
 from papertrail.core.storage import get_store
@@ -23,6 +23,7 @@ from papertrail.ingestion.ocr import get_ocr
 from papertrail.ingestion.parsers import ParsedDocument, ParseError, from_ocr_pages, parse
 from papertrail.ingestion.sniff import PDF
 from papertrail.llm.gateway import get_gateway
+from papertrail.metrics import span
 
 log = logging.getLogger(__name__)
 DUPLICATE_HAMMING = 3  # certain duplicate
@@ -87,7 +88,8 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
 
     text = parsed.text
     fingerprint = _to_signed64(engine.simhash(text))
-    chunks = chunk_pages(parsed.pages)
+    with span("ingest.chunk", pages=len(parsed.pages)):
+        chunks = chunk_pages(parsed.pages)
     try:
         vectors: list[list[float] | None] = list(await get_gateway().embed([c.text for c in chunks]))
     except UpstreamError:
@@ -136,9 +138,10 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
 
     stats = None
     if duplicate_of is None:
-        extraction, source = await run_extraction(
-            text, anchor, pack, user_id=uploaded_by, workspace_id=workspace_id
-        )
+        with span("ingest.extract", chars=len(text)):
+            extraction, source = await run_extraction(
+                text, anchor, pack, user_id=uploaded_by, workspace_id=workspace_id
+            )
         async with scoped_session(workspace_id) as s:
             doc = await s.get(Document, document_id)
             if doc is None:
@@ -166,6 +169,7 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
             rejected_evidence=stats.rejected_evidence,
             source=stats.source,
         )
+    metrics.INGEST_SECONDS.observe(time.perf_counter() - started)
     log.info("document_ingested", extra=result)
     return result
 

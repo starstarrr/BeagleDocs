@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from papertrail import metrics
 from papertrail.db.models import Chunk, Document, Entity, EntityMention, Obligation, ObligationEdge
 from papertrail.extraction import rules
 from papertrail.extraction.evidence import EvidenceIndex, normalize
@@ -191,6 +192,8 @@ async def persist_extraction(
     await session.flush()
     stats.linked = await link_documents(session, doc.workspace_id, doc.id)
     doc.summary = extraction.summary[:2000]
+    metrics.OBLIGATIONS.labels(source, "kept").inc(stats.kept)
+    metrics.OBLIGATIONS.labels(source, "rejected_evidence").inc(stats.rejected_evidence)
     log.info(
         "extraction_done",
         extra={

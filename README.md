@@ -46,11 +46,13 @@ flowchart LR
 | Layer | Tech |
 | --- | --- |
 | Engine | **C++20** `ptcore` with **pybind11**: BM25, cosine top-k, Reciprocal Rank Fusion, MMR, SimHash, iterative Tarjan SCC, critical-path method. GoogleTest under ASan/UBSan; a pure-Python reference with **Hypothesis** parity tests |
-| Backend | **Python 3.12, FastAPI**, Pydantic v2, SQLAlchemy 2 (async), Alembic, Postgres job queue |
+| Backend | **Python 3.12, FastAPI**, Pydantic v2, SQLAlchemy 2 (async), Alembic, Postgres job queue, OCR via **Azure AI Document Intelligence** |
 | AI | Provider-neutral gateway (**Azure OpenAI**, **Claude**, offline), strict JSON-schema outputs, tool-calling agent with critic, hybrid RAG, evidence contract, eval harness |
 | Data | **PostgreSQL + pgvector** (Prisma Postgres), **row-level security** per workspace |
 | Frontend | **React 19, TypeScript (strict), Vite, Tailwind v4**, TanStack Query, d3-force |
+| Observability | Prometheus metrics, OpenTelemetry traces → Application Insights, JSON logs with request ids |
 | Cloud | **Azure Container Apps** (KEDA, scale to zero), Key Vault, Blob Storage, Application Insights (OpenTelemetry), **Terraform**; Render fallback |
+| Collaboration | Workspaces per pack (Student / Personal / Business), sharing with owner / editor / viewer roles, data export and account deletion |
 | Delivery | GitHub Actions: lint, mypy strict, tests, sanitizers, clang-tidy, CodeQL, gitleaks, pip/npm audit, Trivy, SBOM + provenance, **OIDC** deploy with manual approval |
 | Kiro | Steering, 3 specs, 2 custom agents, 6 hooks, MCP server ([how](docs/KIRO_USAGE.md)) |
 
@@ -67,7 +69,7 @@ From `make eval` (`evals/reports/latest.md`, offline provider) and `make bench` 
 | Cross-document conflict detection on the demo semester | found |
 | Document prompt-injection eval (no actions proposed, nothing sent) | resisted |
 | C++ vs pure-Python engine | 5–9x faster BM25, 4x graph analysis; NumPy beats it on vector search (see the doc for why) |
-| Tests | 81 Python (unit, property, integration with RLS as a non-superuser), 22 C++, web unit tests |
+| Tests | 139 Python (unit, property, integration with RLS as a non-superuser), 22 C++, web unit tests |
 
 ## Run it locally
 

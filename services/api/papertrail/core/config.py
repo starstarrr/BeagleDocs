@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     # Observability
     applicationinsights_connection_string: SecretStr = SecretStr("")
     log_level: str = "INFO"
+    metrics_token: SecretStr = SecretStr("")
 
     @model_validator(mode="after")
     def _fail_closed_in_prod(self) -> Settings:
