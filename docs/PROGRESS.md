@@ -2,6 +2,17 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-28 — Night 1, later: Kiro digest, UX polish, CI pre-flight
+
+- Kiro CLI implemented a second spec, `daily-digest` (27 tests, `GET /digest`); wired into the UI as the morning
+  briefing card. Kiro also touched `api/schemas.py` outside its design (kept, noted in KIRO_USAGE).
+- "Ask how to fix" on conflict cards → agent with fix suggestions; email intent false positive fixed + test.
+- Mobile header fix; component CSS moved into `@layer components` so Tailwind utilities win.
+- Evals: retrieval scored on the fixed 7-doc corpus (hybrid Recall@3 0.933); injection doc added afterwards.
+- CI pre-flight: uv.lock and package-lock in sync, workflow YAML valid, mypy strict config at repo root.
+- `ocr-intake` spec written for the owner to implement in the Kiro IDE.
+- `make check` green: 132 Python tests, web tests, mypy strict (66 files); 22 C++ tests under ASan/UBSan.
+
 ## 2026-11-28 — Night 1: working product end to end
 
 Branch `feat/foundation`, local commits only (owner pushes):
