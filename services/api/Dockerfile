@@ -22,6 +22,8 @@ RUN uv sync --frozen --no-dev --package papertrail --extra azure --extra llm --e
     && .venv/bin/python -c "import ptcore; print('ptcore ok')"
 
 FROM python:3.12-slim-bookworm AS runtime
+# Pick up Debian security fixes released after the base image was built (Trivy fails the build otherwise).
+RUN apt-get update && apt-get -y upgrade --no-install-recommends && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --home /app --no-create-home app
 WORKDIR /app/services/api
 COPY --from=build /app/.venv /app/.venv
