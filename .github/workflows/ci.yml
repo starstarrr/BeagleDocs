@@ -145,7 +145,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS localhost:8000/healthz && exit 0; sleep 1; done
           docker logs api; exit 1
       - name: Trivy scan (fail on HIGH/CRITICAL with a fix available)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: papertrail-api:ci
           severity: HIGH,CRITICAL
