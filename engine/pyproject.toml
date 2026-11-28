@@ -1,0 +1,15 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "ptcore"
+version = "0.1.0"
+description = "PaperTrail C++ compute core: hybrid retrieval, near-duplicate detection, obligation planning"
+requires-python = ">=3.12"
+license = "MIT"
+
+[tool.scikit-build]
+wheel.packages = ["python/ptcore"]
+cmake.build-type = "Release"
+minimum-version = "build-system.requires"
