@@ -80,7 +80,6 @@ async def run(gate: bool) -> int:
     await seed_demo_workspace(ws.id, user.id, today, inline=True)
     ingest_s = time.perf_counter() - t0
 
-
     async with scoped_session(ws.id) as s:
         docs = {
             d.id: d
