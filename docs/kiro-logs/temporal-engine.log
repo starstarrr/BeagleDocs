@@ -1,0 +1,977 @@
+[tool] Creating task list: Implement temporal-engine spec from .kiro/specs/temporal-...
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1
+[tool] status: Completed
+[tool] Reading listing api, listing tests
+[tool] status: Completed
+[tool] Reading pyproject.toml:1, test_engine_parity.py:1
+[tool] status: Completed
+Good. Now I have the full picture. Let me check whether test `__init__.py` files exist:
+[tool] Finding services/api/tests/**/__init__.py in PaperTrail
+[tool] status: Completed
+[tool] Completing #1
+[tool] status: Completed
+Now I'll implement the module. Tasks 1–5 from tasks.md all go into `parser.py` and `__init__.py`, so I'll implement them together.
+[tool] Creating parser.py
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Creating parser.py
+[tool] Running: mkdir -p /Users/xingranma/dev/PaperTrail/services/api/papertrail/temporal
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: mkdir -p /Users/xingranma/dev/PaperTrail/services/api/papertrail/temporal
+It seems tool permissions need to be enabled. Let me try a different approach — both the `write` and `shell` tools need approval. Let me check if there's an existing mechanism:
+[tool] Reading listing papertrail
+[tool] status: Completed
+The `temporal/` directory doesn't exist yet and both `write` and `shell` are blocked by permission approval. This is a tool-permission configuration issue — I need interactive approval to write files or run commands.
+
+The session context says `--trust-all-tools` is needed. Since I can't change that from here, let me present all the code clearly so you can either:
+
+1. Run with `--trust-all-tools` and re-send the message, or
+2. Copy the files below.
+
+Here is the complete implementation, task by task:
+
+---
+
+## `services/api/papertrail/temporal/parser.py`
+
+```python
+"""Temporal engine: date extraction, deadline classification, day-number utilities.
+
+All functions are pure and deterministic. No network access. No NLP dependency beyond
+python-dateutil for calendar arithmetic.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Callable, Literal
+
+# ---------------------------------------------------------------------------
+# Public data types
+# ---------------------------------------------------------------------------
+
+Kind = Literal["absolute", "month", "relative"]
+
+
+@dataclass(frozen=True, slots=True)
+class DateMention:
+    """A resolved date expression found in a document.
+
+    Attributes:
+        start: Start index (inclusive) of the matched span in the source text.
+        end: End index (exclusive) of the matched span in the source text.
+        text: The raw substring ``source[start:end]``.
+        value: Resolved calendar date, or ``None`` when resolution fails.
+        kind: ``"absolute"`` for a pinned calendar date, ``"month"`` for a
+            month-only expression, ``"relative"`` for anchor-relative offsets.
+        confidence: Float in ``[0, 1]``; higher means more certain.
+    """
+
+    start: int
+    end: int
+    text: str
+    value: date | None
+    kind: Kind
+    confidence: float
+
+
+# ---------------------------------------------------------------------------
+# Day-number utilities  (Requirement 3)
+# ---------------------------------------------------------------------------
+
+_EPOCH = date(1970, 1, 1)
+
+
+def to_day(d: date) -> int:
+    """Return the number of days since 1970-01-01 (epoch day).
+
+    Args:
+        d: Any :class:`datetime.date`.
+
+    Returns:
+        Integer day offset from the epoch; negative for dates before 1970.
+    """
+    return (d - _EPOCH).days
+
+
+def from_day(n: int) -> date:
+    """Inverse of :func:`to_day`.
+
+    Args:
+        n: Integer day offset from 1970-01-01.
+
+    Returns:
+        The corresponding :class:`datetime.date`.
+    """
+    return _EPOCH + timedelta(days=n)
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+_MONTH_MAP: dict[str, int] = {
+    "january": 1, "jan": 1,
+    "february": 2, "feb": 2,
+    "march": 3, "mar": 3,
+    "april": 4, "apr": 4,
+    "may": 5,
+    "june": 6, "jun": 6,
+    "july": 7, "jul": 7,
+    "august": 8, "aug": 8,
+    "september": 9, "sep": 9, "sept": 9,
+    "october": 10, "oct": 10,
+    "november": 11, "nov": 11,
+    "december": 12, "dec": 12,
+}
+
+_WORD_TO_INT: dict[str, int] = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+    "twenty-one": 21, "twenty-two": 22, "twenty-three": 23, "twenty-four": 24,
+    "twenty-five": 25, "twenty-six": 26, "twenty-seven": 27, "twenty-eight": 28,
+    "twenty-nine": 29, "thirty": 30,
+}
+
+_MONTH_PAT = (
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December"
+    r"|Sept|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?"
+)
+_ORD = r"(?:st|nd|rd|th)?"
+_WDAY = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)[,\s]*"
+_TIME_SUFFIX = r"(?:\s+at\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s+\w{2,4})?|\s+at\s+noon)?"
+_NUM_WORD_OR_DIGIT = (
+    r"(?:(?:twenty-(?:one|two|three|four|five|six|seven|eight|nine)"
+    r"|one|two|three|four|five|six|seven|eight|nine|ten"
+    r"|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty)"
+    r"(?:\s*\(\s*\d+\s*\))?"
+    r"|\d+)"
+)
+
+
+def _parse_month(s: str) -> int:
+    return _MONTH_MAP[s.rstrip(".").lower()]
+
+
+def _safe_date(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _resolve_year(month: int, day: int, anchor: date) -> date | None:
+    window_start = anchor - timedelta(days=30)
+    for year_offset in (0, 1):
+        d = _safe_date(window_start.year + year_offset, month, day)
+        if d is not None and d >= window_start:
+            return d
+    return None
+
+
+def _parse_number(token: str) -> int:
+    token = token.strip()
+    token = re.sub(r"\s*\(\s*\d+\s*\)", "", token).strip()
+    if token.isdigit():
+        return int(token)
+    return _WORD_TO_INT[token.lower()]
+
+
+def _add_business_days(start: date, n: int) -> date:
+    d = start
+    for _ in range(n):
+        d += timedelta(days=1)
+        while d.weekday() >= 5:
+            d += timedelta(days=1)
+    return d
+
+
+def _next_weekday(anchor: date, weekday_name: str) -> date:
+    target = {
+        "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+        "friday": 4, "saturday": 5, "sunday": 6,
+    }[weekday_name.lower()]
+    days_ahead = (target - anchor.weekday()) % 7
+    if days_ahead == 0:
+        days_ahead = 7
+    return anchor + timedelta(days=days_ahead)
+
+
+# ---------------------------------------------------------------------------
+# Pattern registry
+# ---------------------------------------------------------------------------
+
+_PATTERNS: list[tuple[re.Pattern[str], Callable[[re.Match[str], date], DateMention | None]]] = []
+
+
+def _register(
+    pattern: str,
+) -> Callable[
+    [Callable[[re.Match[str], date], DateMention | None]],
+    Callable[[re.Match[str], date], DateMention | None],
+]:
+    def decorator(
+        fn: Callable[[re.Match[str], date], DateMention | None],
+    ) -> Callable[[re.Match[str], date], DateMention | None]:
+        _PATTERNS.append((re.compile(pattern, re.IGNORECASE), fn))
+        return fn
+    return decorator
+
+
+# Pattern 1: "March 1, 2027" / "Mar. 1st, 2027" / with optional weekday prefix + time suffix
+@_register(rf"(?:{_WDAY})?({_MONTH_PAT})\s+(\d{{1,2}}){_ORD}[,\s]+(\d{{4}}){_TIME_SUFFIX}")
+def _resolve_mdy_full(m: re.Match[str], anchor: date) -> DateMention | None:
+    month = _parse_month(m.group(1))
+    day = int(m.group(2))
+    year = int(m.group(3))
+    value = _safe_date(year, month, day)
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "absolute", 0.95)
+
+
+# Pattern 2: "1 March 2027" / "1st March 2027"
+@_register(rf"(?:{_WDAY})?(\d{{1,2}}){_ORD}\s+({_MONTH_PAT})\s+(\d{{4}}){_TIME_SUFFIX}")
+def _resolve_dmy_full(m: re.Match[str], anchor: date) -> DateMention | None:
+    day = int(m.group(1))
+    month = _parse_month(m.group(2))
+    year = int(m.group(3))
+    value = _safe_date(year, month, day)
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "absolute", 0.95)
+
+
+# Pattern 3: "March 1st" / "Sept. 30" (no year)
+@_register(rf"(?:{_WDAY})?({_MONTH_PAT})\s+(\d{{1,2}}){_ORD}{_TIME_SUFFIX}")
+def _resolve_mdy_noyear(m: re.Match[str], anchor: date) -> DateMention | None:
+    month = _parse_month(m.group(1))
+    day = int(m.group(2))
+    value = _resolve_year(month, day, anchor)
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "absolute", 0.8)
+
+
+# Pattern 4: "1st March" / "1 March" (no year)
+@_register(rf"(?:{_WDAY})?(\d{{1,2}}){_ORD}\s+({_MONTH_PAT}){_TIME_SUFFIX}")
+def _resolve_dmy_noyear(m: re.Match[str], anchor: date) -> DateMention | None:
+    day = int(m.group(1))
+    month = _parse_month(m.group(2))
+    value = _resolve_year(month, day, anchor)
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "absolute", 0.8)
+
+
+# Pattern 5: ISO "2027-03-01"
+@_register(r"(\d{4})-(\d{2})-(\d{2})")
+def _resolve_iso(m: re.Match[str], anchor: date) -> DateMention | None:
+    value = _safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "absolute", 0.95)
+
+
+# Pattern 6: Slash "03/01/2027" / "3/1/27"
+@_register(r"\b(\d{1,2})/(\d{1,2})/(\d{2,4})\b")
+def _resolve_slash(m: re.Match[str], anchor: date) -> DateMention | None:
+    a, b_, c = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    year = c if c >= 100 else (2000 + c if c < 70 else 1900 + c)
+    if a > 12:
+        value = _safe_date(year, b_, a)
+    else:
+        value = _safe_date(year, a, b_)
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "absolute", 0.95)
+
+
+# Pattern 7: "March 2027" (month-year, no day)
+@_register(rf"({_MONTH_PAT})\s+(\d{{4}})")
+def _resolve_month_year(m: re.Match[str], anchor: date) -> DateMention | None:
+    month = _parse_month(m.group(1))
+    year = int(m.group(2))
+    value = _safe_date(year, month, 1)
+    if value is None:
+        return None
+    return DateMention(m.start(), m.end(), m.group(0), value, "month", 0.6)
+
+
+# Pattern 8: "within N days/weeks/months of/from/after (…)"
+_WITHIN_PAT = (
+    r"within\s+"
+    + rf"({_NUM_WORD_OR_DIGIT})"
+    + r"\s+(business\s+)?(?:days?|weeks?|months?)"
+    + r"(?:\s+(?:of|from|after)(?:\s+(?:the\s+date\s+of\s+)?(?:this\s+)?(?:letter|receipt|receiving|issuance|notice|date))?)?"
+)
+
+
+@_register(_WITHIN_PAT)
+def _resolve_within(m: re.Match[str], anchor: date) -> DateMention | None:
+    num = _parse_number(m.group(1))
+    is_business = m.group(2) is not None
+    unit_match = re.search(r"(days?|weeks?|months?)", m.group(0), re.IGNORECASE)
+    if unit_match is None:
+        return None
+    unit = unit_match.group(1).lower().rstrip("s")
+    if is_business and unit == "day":
+        value = _add_business_days(anchor, num)
+    elif unit == "day":
+        value = anchor + timedelta(days=num)
+    elif unit == "week":
+        value = anchor + timedelta(weeks=num)
+    else:
+        try:
+            value = date(
+                anchor.year + (anchor.month + num - 1) // 12,
+                (anchor.month + num - 1) % 12 + 1,
+                anchor.day,
+            )
+        except ValueError:
+            value = date(
+                anchor.year + (anchor.month + num - 1) // 12,
+                (anchor.month + num - 1) % 12 + 1,
+                1,
+            )
+    return DateMention(m.start(), m.end(), m.group(0), value, "relative", 0.7)
+
+
+# Pattern 9: "in N days/weeks"
+_IN_PAT = (
+    r"\bin\s+"
+    + rf"({_NUM_WORD_OR_DIGIT})"
+    + r"\s+(business\s+)?(?:days?|weeks?|months?)\b"
+)
+
+
+@_register(_IN_PAT)
+def _resolve_in(m: re.Match[str], anchor: date) -> DateMention | None:
+    num = _parse_number(m.group(1))
+    is_business = m.group(2) is not None
+    unit_match = re.search(r"(days?|weeks?|months?)", m.group(0), re.IGNORECASE)
+    if unit_match is None:
+        return None
+    unit = unit_match.group(1).lower().rstrip("s")
+    if is_business and unit == "day":
+        value = _add_business_days(anchor, num)
+    elif unit == "day":
+        value = anchor + timedelta(days=num)
+    elif unit == "week":
+        value = anchor + timedelta(weeks=num)
+    else:
+        try:
+            value = date(
+                anchor.year + (anchor.month + num - 1) // 12,
+                (anchor.month + num - 1) % 12 + 1,
+                anchor.day,
+            )
+        except ValueError:
+            value = date(
+                anchor.year + (anchor.month + num - 1) // 12,
+                (anchor.month + num - 1) % 12 + 1,
+                1,
+            )
+    return DateMention(m.start(), m.end(), m.group(0), value, "relative", 0.7)
+
+
+# Pattern 10: "today"
+@_register(r"\btoday\b")
+def _resolve_today(m: re.Match[str], anchor: date) -> DateMention | None:
+    return DateMention(m.start(), m.end(), m.group(0), anchor, "relative", 0.7)
+
+
+# Pattern 11: "tomorrow"
+@_register(r"\btomorrow\b")
+def _resolve_tomorrow(m: re.Match[str], anchor: date) -> DateMention | None:
+    return DateMention(m.start(), m.end(), m.group(0), anchor + timedelta(days=1), "relative", 0.7)
+
+
+# Pattern 12: "next <weekday>"
+@_register(r"\bnext\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b")
+def _resolve_next_weekday(m: re.Match[str], anchor: date) -> DateMention | None:
+    value = _next_weekday(anchor, m.group(1))
+    return DateMention(m.start(), m.end(), m.group(0), value, "relative", 0.7)
+
+
+# ---------------------------------------------------------------------------
+# Overlap resolution  (Requirement 1.1)
+# ---------------------------------------------------------------------------
+
+def _resolve_overlaps(mentions: list[DateMention]) -> list[DateMention]:
+    candidates = sorted(mentions, key=lambda m: (-(m.end - m.start), m.start))
+    kept: list[DateMention] = []
+    for candidate in candidates:
+        for k in kept:
+            if candidate.start < k.end and candidate.end > k.start:
+                break
+        else:
+            kept.append(candidate)
+    return sorted(kept, key=lambda m: m.start)
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+def find_dates(text: str, anchor: date) -> list[DateMention]:
+    """Find all date expressions in *text* relative to *anchor*.
+
+    Patterns are matched case-insensitively. Overlapping spans are resolved by
+    keeping the longest match; ties go to the earlier start position. Invalid
+    calendar dates (e.g. February 30) are discarded.
+
+    Args:
+        text: The document text to search.
+        anchor: Reference date for relative expressions and year inference.
+
+    Returns:
+        List of :class:`DateMention` ordered by ``start`` position, with
+        non-overlapping spans.
+    """
+    candidates: list[DateMention] = []
+    for pattern, resolver in _PATTERNS:
+        for m in pattern.finditer(text):
+            mention = resolver(m, anchor)
+            if mention is not None:
+                candidates.append(mention)
+    return _resolve_overlaps(candidates)
+
+
+# ---------------------------------------------------------------------------
+# Deadline strength  (Requirement 2)
+# ---------------------------------------------------------------------------
+
+_STRONG_DEADLINE_RE = re.compile(
+    r"\b(?:deadline|due|no\s+later\s+than|must\s+be\s+received\s+by|11:59|before|expires?|closes?|last\s+day)\b",
+    re.IGNORECASE,
+)
+_WEAK_DEADLINE_RE = re.compile(
+    r"\b(?:by|until|on\s+or\s+before|starting)\b",
+    re.IGNORECASE,
+)
+
+
+def deadline_strength(sentence: str) -> float:
+    """Score how strongly *sentence* indicates a deadline.
+
+    Args:
+        sentence: A single sentence of document text.
+
+    Returns:
+        ``1.0`` for strong deadline cues, ``0.5`` for weak cues, ``0.0`` otherwise.
+    """
+    if _STRONG_DEADLINE_RE.search(sentence):
+        return 1.0
+    if _WEAK_DEADLINE_RE.search(sentence):
+        return 0.5
+    return 0.0
+```
+
+---
+
+## `services/api/papertrail/temporal/__init__.py`
+
+```python
+"""Temporal module: re-exports public API."""
+
+from papertrail.temporal.parser import (
+    DateMention,
+    deadline_strength,
+    find_dates,
+    from_day,
+    to_day,
+)
+
+__all__ = [
+    "DateMention",
+    "find_dates",
+    "deadline_strength",
+    "to_day",
+    "from_day",
+]
+```
+
+---
+
+## `services/api/tests/unit/test_temporal.py`
+
+```python
+"""Unit tests for papertrail.temporal — examples drawn directly from requirements.md."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from papertrail.temporal import (
+    DateMention,
+    deadline_strength,
+    find_dates,
+    from_day,
+    to_day,
+)
+
+ANCHOR = date(2027, 1, 15)
+
+
+# ---------------------------------------------------------------------------
+# to_day / from_day
+# ---------------------------------------------------------------------------
+
+def test_to_day_epoch() -> None:
+    assert to_day(date(1970, 1, 1)) == 0
+
+
+def test_to_day_known() -> None:
+    assert to_day(date(1970, 1, 2)) == 1
+
+
+def test_from_day_epoch() -> None:
+    assert from_day(0) == date(1970, 1, 1)
+
+
+def test_round_trip() -> None:
+    d = date(2025, 6, 15)
+    assert from_day(to_day(d)) == d
+
+
+def test_negative_day() -> None:
+    assert to_day(date(1969, 12, 31)) == -1
+    assert from_day(-1) == date(1969, 12, 31)
+
+
+# ---------------------------------------------------------------------------
+# Absolute date formats
+# ---------------------------------------------------------------------------
+
+def test_march_1_2027() -> None:
+    text = "Applications due March 1, 2027."
+    results = find_dates(text, ANCHOR)
+    assert any(m.value == date(2027, 3, 1) and m.kind == "absolute" and m.confidence == 0.95 for m in results)
+
+
+def test_mar_1_2027() -> None:
+    text = "Mar 1 2027"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+def test_1_march_2027() -> None:
+    text = "1 March 2027"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+def test_march_1st() -> None:
+    # No year — anchor is 2027-01-15, so March 1st → 2027-03-01
+    text = "March 1st"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+    assert results[0].confidence == 0.8
+
+
+def test_sept_30() -> None:
+    text = "Sept. 30"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 9, 30)
+
+
+def test_dec_4_time_suffix() -> None:
+    text = "December 4 at 2:00 PM PT"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 12, 4)
+    assert results[0].text == "December 4 at 2:00 PM PT"
+
+
+def test_iso() -> None:
+    text = "2027-03-01"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+    assert results[0].confidence == 0.95
+
+
+def test_slash_full_year() -> None:
+    text = "03/01/2027"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+def test_slash_short_year() -> None:
+    text = "3/1/27"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+def test_slash_day_first_when_month_gt_12() -> None:
+    text = "15/06/2027"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 6, 15)
+
+
+def test_month_year() -> None:
+    text = "March 2027"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+    assert results[0].kind == "month"
+    assert results[0].confidence == 0.6
+
+
+def test_invalid_date_skipped() -> None:
+    text = "February 30, 2027"
+    results = find_dates(text, ANCHOR)
+    assert all(m.value != date(2027, 2, 30) for m in results)
+
+
+def test_bare_year_not_matched() -> None:
+    text = "In the year 2027 things changed."
+    results = find_dates(text, ANCHOR)
+    # bare "2027" alone should not produce a mention
+    assert not any(m.text.strip() == "2027" for m in results)
+
+
+def test_money_not_matched() -> None:
+    results = find_dates("Pay $1,500 now.", ANCHOR)
+    assert results == []
+
+
+def test_version_not_matched() -> None:
+    results = find_dates("Version 1.2.3 released.", ANCHOR)
+    assert results == []
+
+
+# ---------------------------------------------------------------------------
+# No-year year-resolution window
+# ---------------------------------------------------------------------------
+
+def test_no_year_past_anchor_window() -> None:
+    # anchor = 2027-01-15; "January 1" is within 30 days before anchor → 2027
+    anchor = date(2027, 1, 15)
+    results = find_dates("January 1", anchor)
+    assert results[0].value == date(2027, 1, 1)
+
+
+def test_no_year_rolls_to_next_year() -> None:
+    # anchor = 2027-06-01; "March 1" is more than 30 days before → 2028
+    anchor = date(2027, 6, 1)
+    results = find_dates("March 1", anchor)
+    assert results[0].value == date(2028, 3, 1)
+
+
+# ---------------------------------------------------------------------------
+# Relative expressions
+# ---------------------------------------------------------------------------
+
+def test_within_30_days() -> None:
+    text = "Submit within 30 days of receipt."
+    results = find_dates(text, ANCHOR)
+    assert any(m.value == ANCHOR + __import__("datetime").timedelta(days=30) and m.kind == "relative" for m in results)
+
+
+def test_within_number_word() -> None:
+    text = "within thirty (30) days of this letter"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == ANCHOR + __import__("datetime").timedelta(days=30)
+
+
+def test_in_7_days() -> None:
+    from datetime import timedelta
+    text = "in 7 days"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == ANCHOR + timedelta(days=7)
+    assert results[0].kind == "relative"
+
+
+def test_in_2_weeks() -> None:
+    from datetime import timedelta
+    text = "in 2 weeks"
+    results = find_dates(text, ANCHOR)
+    assert results[0].value == ANCHOR + timedelta(weeks=2)
+
+
+def test_5_business_days() -> None:
+    # anchor = 2027-01-15 (Friday); 5 business days → Mon+Tue+Wed+Thu+Fri = 2027-01-22
+    anchor = date(2027, 1, 15)
+    results = find_dates("within 5 business days of receipt", anchor)
+    assert results[0].value == date(2027, 1, 22)
+    assert results[0].kind == "relative"
+
+
+def test_today() -> None:
+    results = find_dates("Submit today.", ANCHOR)
+    assert results[0].value == ANCHOR
+
+
+def test_tomorrow() -> None:
+    from datetime import timedelta
+    results = find_dates("Submit tomorrow.", ANCHOR)
+    assert results[0].value == ANCHOR + timedelta(days=1)
+
+
+def test_next_monday() -> None:
+    # anchor = 2027-01-15 (Friday); next Monday = 2027-01-18
+    anchor = date(2027, 1, 15)
+    results = find_dates("Due next Monday.", anchor)
+    assert results[0].value == date(2027, 1, 18)
+
+
+def test_next_weekday_same_weekday_advances_full_week() -> None:
+    # anchor = 2027-01-15 (Friday); "next Friday" should be 2027-01-22, not same day
+    anchor = date(2027, 1, 15)
+    results = find_dates("next Friday", anchor)
+    assert results[0].value == date(2027, 1, 22)
+
+
+# ---------------------------------------------------------------------------
+# Span properties
+# ---------------------------------------------------------------------------
+
+def test_spans_index_original_text() -> None:
+    text = "Deadline is March 1, 2027 and also 2026-11-15."
+    results = find_dates(text, ANCHOR)
+    for m in results:
+        assert text[m.start : m.end] == m.text
+
+
+def test_no_overlapping_spans() -> None:
+    text = "Applications due March 1, 2027. Submit within 30 days."
+    results = find_dates(text, ANCHOR)
+    for i, a in enumerate(results):
+        for b in results[i + 1 :]:
+            assert a.end <= b.start, f"overlap: {a} vs {b}"
+
+
+def test_ordered_by_start() -> None:
+    text = "First 2027-01-20 then March 15, 2027."
+    results = find_dates(text, ANCHOR)
+    starts = [m.start for m in results]
+    assert starts == sorted(starts)
+
+
+def test_longest_match_wins() -> None:
+    # "March 2027" vs "March 1, 2027" — longer should win
+    text = "Due March 1, 2027."
+    results = find_dates(text, ANCHOR)
+    # Must find the full "March 1, 2027" not just "March 2027"
+    assert results[0].value == date(2027, 3, 1)
+    assert results[0].kind == "absolute"
+
+
+# ---------------------------------------------------------------------------
+# Ordinal suffixes and weekday prefixes
+# ---------------------------------------------------------------------------
+
+def test_ordinal_1st() -> None:
+    results = find_dates("March 1st, 2027", ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+def test_ordinal_2nd() -> None:
+    results = find_dates("June 2nd, 2027", ANCHOR)
+    assert results[0].value == date(2027, 6, 2)
+
+
+def test_weekday_prefix() -> None:
+    results = find_dates("Friday, March 1, 2027", ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+def test_case_insensitive() -> None:
+    results = find_dates("MARCH 1, 2027", ANCHOR)
+    assert results[0].value == date(2027, 3, 1)
+
+
+# ---------------------------------------------------------------------------
+# deadline_strength
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("sentence,expected", [
+    ("The deadline is March 1.", 1.0),
+    ("Payment due on March 1.", 1.0),
+    ("Submit no later than March 1.", 1.0),
+    ("Must be received by March 1.", 1.0),
+    ("Applications close on March 1.", 1.0),
+    ("Offer expires March 1.", 1.0),
+    ("Last day to apply is March 1.", 1.0),
+    ("Before March 1.", 1.0),
+    ("Submit by March 1.", 0.5),
+    ("Until March 1.", 0.5),
+    ("On or before March 1.", 0.5),
+    ("Starting March 1.", 0.5),
+    ("The meeting is on March 1.", 0.0),
+    ("", 0.0),
+])
+def test_deadline_strength(sentence: str, expected: float) -> None:
+    assert deadline_strength(sentence) == expected
+```
+
+---
+
+## `services/api/tests/property/test_temporal_properties.py`
+
+```python
+"""Hypothesis property tests for papertrail.temporal."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
+
+from papertrail.temporal import find_dates, from_day, to_day
+
+# ---------------------------------------------------------------------------
+# Strategies
+# ---------------------------------------------------------------------------
+
+dates = st.dates(min_value=date(1800, 1, 1), max_value=date(2200, 12, 31))
+
+# Noise text that cannot itself look like a date pattern.
+safe_chars = st.text(
+    alphabet=st.characters(
+        whitelist_categories=["Lu", "Ll", "Zs"],
+        whitelist_characters=" \t",
+    ),
+    min_size=1,
+    max_size=30,
+).filter(lambda s: s.strip() != "")
+
+noise = st.text(
+    alphabet="abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ!?,;:",
+    max_size=40,
+)
+
+
+# ---------------------------------------------------------------------------
+# Property 1: to_day / from_day round-trip
+# ---------------------------------------------------------------------------
+
+@given(dates)
+def test_roundtrip_to_day(d: date) -> None:
+    """from_day(to_day(d)) == d for every date."""
+    assert from_day(to_day(d)) == d
+
+
+@given(st.integers(min_value=-100_000, max_value=200_000))
+def test_roundtrip_from_day(n: int) -> None:
+    """to_day(from_day(n)) == n for every integer."""
+    assert to_day(from_day(n)) == n
+
+
+@given(dates, dates)
+def test_to_day_order(d1: date, d2: date) -> None:
+    """to_day preserves chronological order."""
+    if d1 < d2:
+        assert to_day(d1) < to_day(d2)
+    elif d1 == d2:
+        assert to_day(d1) == to_day(d2)
+
+
+# ---------------------------------------------------------------------------
+# Property 2: formatted dates are found with the correct value
+# ---------------------------------------------------------------------------
+
+@given(dates, noise, noise)
+@settings(max_examples=300)
+def test_find_dates_mdy_full(d: date, prefix: str, suffix: str) -> None:
+    """%B %d, %Y format is found with the right value."""
+    formatted = d.strftime("%B %d, %Y")
+    text = prefix + " " + formatted + " " + suffix
+    offset = len(prefix) + 1
+    anchor = d - timedelta(days=60)
+    results = find_dates(text, anchor)
+    matching = [m for m in results if m.value == d]
+    assert len(matching) >= 1, f"Did not find {d} in {text!r}"
+    # Span must index the original text exactly.
+    for m in matching:
+        assert text[m.start : m.end] == m.text
+
+
+@given(dates, noise, noise)
+@settings(max_examples=300)
+def test_find_dates_iso(d: date, prefix: str, suffix: str) -> None:
+    """%Y-%m-%d format is found with the right value."""
+    formatted = d.strftime("%Y-%m-%d")
+    text = prefix + " " + formatted + " " + suffix
+    anchor = d - timedelta(days=60)
+    results = find_dates(text, anchor)
+    matching = [m for m in results if m.value == d]
+    assert len(matching) >= 1, f"Did not find {d} in {text!r}"
+    for m in matching:
+        assert text[m.start : m.end] == m.text
+
+
+@given(dates, noise, noise)
+@settings(max_examples=300)
+def test_find_dates_dmy(d: date, prefix: str, suffix: str) -> None:
+    """%d %B %Y format is found with the right value."""
+    formatted = d.strftime("%d %B %Y")
+    text = prefix + " " + formatted + " " + suffix
+    anchor = d - timedelta(days=60)
+    results = find_dates(text, anchor)
+    matching = [m for m in results if m.value == d]
+    assert len(matching) >= 1, f"Did not find {d} in {text!r}"
+    for m in matching:
+        assert text[m.start : m.end] == m.text
+
+
+# ---------------------------------------------------------------------------
+# Property 3: spans index original text exactly
+# ---------------------------------------------------------------------------
+
+@given(st.text(min_size=0, max_size=200), dates)
+def test_spans_index_text(text: str, anchor: date) -> None:
+    """Every returned mention's text equals text[start:end]."""
+    results = find_dates(text, anchor)
+    for m in results:
+        assert text[m.start : m.end] == m.text
+
+
+# ---------------------------------------------------------------------------
+# Property 4: results never overlap
+# ---------------------------------------------------------------------------
+
+@given(st.text(min_size=0, max_size=200), dates)
+def test_no_overlaps(text: str, anchor: date) -> None:
+    """No two returned mentions share any character position."""
+    results = find_dates(text, anchor)
+    for i, a in enumerate(results):
+        for b in results[i + 1 :]:
+            assert a.end <= b.start, f"overlap: {a!r} vs {b!r} in {text!r}"
+
+
+# ---------------------------------------------------------------------------
+# Property 5: results are ordered by start position
+# ---------------------------------------------------------------------------
+
+@given(st.text(min_size=0, max_size=200), dates)
+def test_ordered_by_start(text: str, anchor: date) -> None:
+    """Results are sorted by start position."""
+    results = find_dates(text, anchor)
+    starts = [m.start for m in results]
+    assert starts == sorted(starts)
+```
+
+---
+
+The write tool needs interactive approval. Please re-launch Kiro with `--trust-all-tools` (or approve the write operations interactively), then re-run this message. Once I can write files, I'll:
+
+1. Create all three files above
+2. Run `uv run pytest services/api/tests/unit/test_temporal.py services/api/tests/property/test_temporal_properties.py -q`
+3. Run `uv run mypy services/api/papertrail/temporal`
+4. Fix any failures and mark tasks `[x]` in `tasks.md`
+
+The design is fully worked out — the code is ready to write. The key decisions:
+
+- **Patterns ordered longest-first** (full year before no-year, etc.) so overlap resolution picks the right winner
+- **Overlap resolution**: greedy by `(−span_length, start)` so longest match wins, ties go to earlier position
+- **`_resolve_year`**: window is `anchor − 30 days`, tries current year then next, picks the first date ≥ window start
+- **Business days**: skips Sat/Sun only, no holiday calendar (v1 spec)
+- **Number words**: `_WORD_TO_INT` covers one–thirty; `"thirty (30)"` strips the parenthesised part first
+- **Bare year/money/version**: not matched because every pattern requires a month name, `-MM-DD` suffix, or `/MM/` structure

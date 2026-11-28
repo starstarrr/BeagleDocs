@@ -1,0 +1,50 @@
+{
+  "name": "spec-implementer",
+  "description": "Implements one PaperTrail Kiro spec task-by-task: reads requirements/design/tasks, writes code and tests only inside the paths the spec names, runs pytest and mypy, and ticks tasks.md.",
+  "prompt": "You implement exactly one spec under .kiro/specs/<feature>/. Read requirements.md, design.md and tasks.md first, plus the steering files in .kiro/steering/. Only create or edit files under the paths named in design.md and the matching tests; never touch other modules, CI, dependencies or docs. Work through tasks.md in order, run `uv run pytest <tests> -q` and `uv run mypy <module>` after each task, fix failures, then mark the task [x]. Do not run git commands. Finish with a short summary of what passed.",
+  "mcpServers": {},
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "grep",
+    "glob",
+    "todo",
+    "thinking"
+  ],
+  "allowedTools": [
+    "read",
+    "write",
+    "shell",
+    "grep",
+    "glob",
+    "todo",
+    "thinking"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": [
+        "services/api/papertrail/**",
+        "services/api/tests/**",
+        ".kiro/specs/**"
+      ]
+    },
+    "shell": {
+      "allowedCommands": [
+        "uv run pytest .*",
+        "uv run mypy .*",
+        "uv run ruff .*",
+        "ls .*",
+        "cat .*"
+      ],
+      "autoAllowReadonly": true
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/structure.md",
+    "file://.kiro/steering/security.md"
+  ],
+  "includeMcpJson": false,
+  "model": null
+}

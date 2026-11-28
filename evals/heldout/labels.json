@@ -1,0 +1,20 @@
+{
+  "note": "Held-out set written after the rule extractor was finished; never used to tune rules. Scores here are the honest generalization numbers for the offline extractor.",
+  "documents": {
+    "lease_renewal.txt": [
+      {"contains": "sign the attached renewal agreement", "kind": "deadline", "due": 21},
+      {"contains": "tenancy at Unit 1204 ends", "kind": "renewal", "due": 60},
+      {"contains": "must give written notice", "kind": "requirement"},
+      {"contains": "tenant insurance certificate must be provided", "kind": "requirement"}
+    ],
+    "phone_bill.txt": [
+      {"contains": "pay your balance by", "kind": "payment", "due": 14},
+      {"contains": "promotional data plan expires", "kind": "renewal", "due": 45}
+    ],
+    "tax_slip_letter.txt": [
+      {"contains": "deadline to file your return", "kind": "deadline", "due": 150},
+      {"contains": "must file an income tax and benefit return", "kind": "requirement"},
+      {"contains": "Keep your tuition receipts", "optional": true}
+    ]
+  }
+}

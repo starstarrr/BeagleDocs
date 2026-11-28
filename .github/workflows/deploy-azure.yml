@@ -1,0 +1,62 @@
+# Deploys a released image to Azure Container Apps.
+# Auth: GitHub OIDC -> Entra ID federated credential (no client secret stored anywhere).
+# The `production` environment should require a reviewer (the repo owner) before this job runs.
+name: Deploy (Azure)
+
+on:
+  workflow_run:
+    workflows: ["Release image"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (sha-<commit>); defaults to the triggering commit"
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/papertrail-api:${{ inputs.image_tag || format('sha-{0}', github.event.workflow_run.head_sha || github.sha) }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_APP: ${{ vars.AZURE_API_APP }}
+      WORKER_APP: ${{ vars.AZURE_WORKER_APP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: astral-sh/setup-uv@v5
+      - name: Run database migrations
+        env:
+          PAPERTRAIL_DATABASE_URL: ${{ secrets.PAPERTRAIL_DATABASE_URL }}
+        run: uv sync --frozen --no-dev --package papertrail && cd services/api && uv run alembic upgrade head
+      - name: Roll out API and worker
+        run: |
+          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" --image "$IMAGE" --revision-suffix "r${GITHUB_RUN_NUMBER}"
+          az containerapp update -g "$RESOURCE_GROUP" -n "$WORKER_APP" --image "$IMAGE" --revision-suffix "r${GITHUB_RUN_NUMBER}"
+      - name: Post-deploy smoke test
+        run: |
+          FQDN=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query properties.configuration.ingress.fqdn -o tsv)
+          for i in $(seq 1 30); do
+            curl -fsS "https://$FQDN/readyz" && exit 0
+            sleep 5
+          done
+          echo "readiness check failed; previous revision keeps serving traffic only if traffic splitting is used" >&2
+          exit 1

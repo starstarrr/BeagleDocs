@@ -1,0 +1,10 @@
+---------- Forwarded message ---------
+Student Account Statement — Spring Term
+
+Student: Alex Rivera
+
+Spring term tuition of $8,420.50 is due on {{D+9|long}}.
+
+A late payment fee of $150 applies to balances not paid by the due date.
+
+You can pay online through the Student Service Centre or by international wire transfer.

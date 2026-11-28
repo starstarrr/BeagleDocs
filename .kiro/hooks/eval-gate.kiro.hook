@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Run eval gate",
+  "description": "On demand: run the extraction / retrieval / agent eval suite and fail if any metric drops below its gate.",
+  "version": "1",
+  "when": { "type": "userTriggered" },
+  "then": { "type": "runCommand", "command": "uv run python -m evals.run --gate" }
+}

@@ -1,0 +1,10 @@
+International Student Advising Office
+Pacific Coast University
+
+Notice: Study permit and co-op work permit reminders
+
+Our records show that your study permit expires on {{D+75|long}}. You should apply to extend your study permit at least 30 days before it expires.
+
+International students must hold a valid co-op work permit before beginning any co-op work term. If you have not yet received a co-op work permit, you must apply for one before your work term starts.
+
+Processing times can exceed four weeks. Please book an advising appointment if you have questions.

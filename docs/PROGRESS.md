@@ -1,0 +1,53 @@
+# Progress log
+
+Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
+
+## 2026-11-28 — Day 1: OCR, sharing, account controls, observability
+
+Owner decision: stop optimizing for Kiro/hackathon rules; build the product.
+- OCR for scans/photos (Azure AI Document Intelligence, keyless), page-aware, budgeted, retried; Terraform F0.
+- Workspace sharing (owner/editor/viewer), read-only agent for viewers; Settings page with new workspace packs.
+- Account export (JSON), account delete with re-auth, workspace delete (blobs first, then cascade under RLS).
+- Prometheus `/metrics` (route-template labels; FastAPI nested-router quirk handled) + OpenTelemetry spans.
+- 139 Python tests green; mypy strict (70 files); web build OK; checked Settings + workspace creation in browser.
+
+## 2026-11-28 — Night 1, later: Kiro digest, UX polish, CI pre-flight
+
+- Kiro CLI implemented a second spec, `daily-digest` (27 tests, `GET /digest`); wired into the UI as the morning
+  briefing card. Kiro also touched `api/schemas.py` outside its design (kept, noted in KIRO_USAGE).
+- "Ask how to fix" on conflict cards → agent with fix suggestions; email intent false positive fixed + test.
+- Mobile header fix; component CSS moved into `@layer components` so Tailwind utilities win.
+- Evals: retrieval scored on the fixed 7-doc corpus (hybrid Recall@3 0.933); injection doc added afterwards.
+- CI pre-flight: uv.lock and package-lock in sync, workflow YAML valid, mypy strict config at repo root.
+- `ocr-intake` spec written for the owner to implement in the Kiro IDE.
+- `make check` green: 132 Python tests, web tests, mypy strict (66 files); 22 C++ tests under ASan/UBSan.
+
+## 2026-11-28 — Night 1: working product end to end
+
+Branch `feat/foundation`, local commits only (owner pushes):
+`107e10f` engine · `494c93c` backend · `ebbba41` web · `6a13521` evals/infra/docs · tests commit.
+
+- **Engine (C++20 ptcore):** BM25, vectors, RRF, MMR, SimHash, CPM graph; 22 GoogleTest cases under ASan/UBSan;
+  Hypothesis parity with the Python reference (caught FMA drift → `-ffp-contract=off`).
+- **Backend:** FastAPI, auth (Argon2id, rotating refresh + reuse detection, CSRF header), Postgres RLS verified
+  with a non-superuser role, job queue, ingestion (PDF/DOCX/HTML/EML/TXT), near-duplicate detection, extraction
+  with evidence contract, cross-document linker, planner, agent with read/prepare/act tools + approvals + critic,
+  LLM gateway (Azure OpenAI keyless / Claude / offline) with budget + breaker, MCP server, demo workspace.
+- **Kiro:** steering ×4, specs ×4 (ptcore, temporal, agent-core, daily-digest), custom agents ×2, hooks ×6, MCP.
+  Kiro CLI implemented the temporal engine (68 tests) and is implementing daily-digest.
+- **Web:** landing + one-click demo, Today, Documents + evidence viewer, Timeline, Context graph, Profile,
+  agent panel with trace/citations/approvals; Paper + Haunted themes. Checked in the browser.
+- **Quality:** 104 Python tests, evals (hybrid Recall@3 0.933 vs 0.867; held-out extraction F1 0.778; injection
+  resisted), benchmark doc (C++ 4–38x vs Python; NumPy wins vector search, explained).
+- **Not verified:** Docker build, Terraform validate, any cloud deploy, real LLM providers (no keys). See
+  `docs/OWNER_TODO.md`.
+
+## 2026-11-27 — Kickoff
+
+- Researched Kiroween 2026 rules (deadline Dec 4 2:00 PM PT; `.kiro/` must be committed; OSI license;
+  public GitHub repo; <3 min YouTube video; hosted URL; Kiro usage write-up; student bonus prize).
+- Researched co-op/intern skill gaps → `docs/CAREER_SKILLS.md`.
+- Decisions: Python FastAPI backend, C++20 `ptcore` engine (pybind11) with Python fallback, React +
+  Vite + TypeScript frontend, Postgres + pgvector (Prisma Postgres), Azure Container Apps primary,
+  Render fallback, Terraform, GitHub Actions with OIDC. → `docs/ARCHITECTURE.md`.
+- Branch `feat/foundation` created. Owner pushes and merges; Claude commits locally only.

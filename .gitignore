@@ -1,0 +1,58 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+
+# C++
+engine/build*/
+compile_commands.json
+
+# Node
+node_modules/
+apps/web/dist/
+*.tsbuildinfo
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl.bak
+
+# Local data
+data/
+storage/
+.pgdata/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# graphify cache (graph output is committed at milestones)
+graphify-out/cache/
+.claude/launch.json
+terraform.tfvars
+evals/reports/_blobs/
+storage/
+
+# design-skill tooling (third-party skill files and its Chrome profiles stay local)
+.agents/
+apps/web/.taste-skill/chrome-*/
+apps/web/.taste-skill/check.txt

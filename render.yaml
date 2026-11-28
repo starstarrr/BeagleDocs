@@ -1,0 +1,27 @@
+# Render Blueprint (fallback host). One web service runs API + embedded worker; database is Prisma Postgres
+# (set PAPERTRAIL_DATABASE_URL in the dashboard). Free/starter friendly.
+services:
+  - type: web
+    name: papertrail
+    runtime: docker
+    dockerfilePath: services/api/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /healthz
+    autoDeploy: false
+    preDeployCommand: cd /app/services/api && alembic upgrade head
+    envVars:
+      - key: PAPERTRAIL_ENV
+        value: prod
+      - key: PAPERTRAIL_COOKIE_SECURE
+        value: "true"
+      - key: PAPERTRAIL_EMBEDDED_WORKER
+        value: "true"
+      - key: PAPERTRAIL_SECRET_KEY
+        generateValue: true
+      - key: PAPERTRAIL_DATABASE_URL
+        sync: false
+      - key: PAPERTRAIL_LLM_PROVIDER
+        value: offline
+      - key: PAPERTRAIL_DB_POOL_SIZE
+        value: "3"

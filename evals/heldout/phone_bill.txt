@@ -1,0 +1,9 @@
+Maple Mobile — Monthly statement
+
+Account holder: Alex Rivera
+Statement date: {{D-2|long}}
+
+Amount due: $64.37
+Please pay your balance by {{D+14|long}} to avoid a $25 late payment charge.
+
+Your promotional data plan expires on {{D+45|long}}. After that date the regular rate of $55 per month applies unless you choose a new plan.

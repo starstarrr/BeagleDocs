@@ -1,0 +1,65 @@
+# PaperTrail security
+
+Modelled on the PetalPal security practice (fail closed, server-side authorization, evidence for every claim).
+Status words: **Verified** = covered by an automated test in this repo; **Implemented** = in code, not yet tested
+automatically; **Open** = not done.
+
+## Threat model (what we protect, from whom)
+
+| Asset | Threats | Main controls |
+| --- | --- | --- |
+| Documents and extracted obligations (Highly Sensitive) | Cross-tenant reads (BOLA), leaked blobs, logs | Server-side workspace authorization, Postgres RLS, private Blob container with Entra ID only, no document text in logs |
+| Accounts and sessions | Credential stuffing, token theft, CSRF | Argon2id, rate limits, short JWT + rotating refresh with reuse detection, httpOnly SameSite cookies, CSRF header |
+| The agent | Prompt injection from documents, data exfiltration, runaway cost | `<source>` fencing, act-tools only create approvals, no server-side sending, step/time/token limits, daily USD cap |
+| Infrastructure | Leaked deploy keys, over-privileged identities | GitHub OIDC (no stored cloud secret), managed identity, Key Vault, least-privilege role assignments |
+
+## Controls
+
+| Area | Control | Status | Evidence |
+| --- | --- | --- | --- |
+| Tenant isolation | Every tenant route resolves membership from the session (`api/deps.py`); unknown and foreign workspaces both return 404 | Verified | `tests/integration/test_end_to_end.py::test_tenant_isolation` |
+| Tenant isolation | Postgres RLS (`FORCE`) on all tenant tables, keyed on `app.workspace_id` set per transaction; a query without a bound workspace returns nothing | Verified | same test, run as a **non-superuser** role (superusers bypass RLS) |
+| Auth | Argon2id hashes; equal-time answer for unknown email vs wrong password; per-IP and per-email login limits | Verified (answer), Implemented (timing) | `test_auth_hardening` |
+| Sessions | 15-min access JWT, 14-day refresh token stored as SHA-256; rotation on every refresh; reuse of a rotated token revokes the whole family | Verified | `test_auth_hardening` |
+| CSRF | Cookie-authenticated writes require `X-PaperTrail-CSRF: 1` (cross-site forms cannot set it) + SameSite=Lax | Verified | `test_auth_hardening` |
+| Uploads | Type from magic bytes, not name; 20 MB cap; zip-bomb guard for DOCX; encrypted PDFs refused; parsing only in the worker with a 60 s timeout; 300-page cap | Verified (type, empty) / Implemented (rest) | `test_upload_rejects_bad_files` |
+| Storage | Blob keys are server-generated; local store rejects path traversal; Azure Blob with shared keys disabled | Implemented | `core/storage.py`, `infra/terraform/main.tf` |
+| Evidence contract | Extracted items are stored only when their quote is found in the source text; offsets are stored and checked | Verified | `test_full_flow`, eval `extraction.evidence_validity = 1.0` |
+| Prompt injection | Document text reaches models only inside `<source>` blocks with an explicit "untrusted" instruction; extraction prompt says to ignore embedded instructions | Implemented | `agent/loop.py`, `extraction/service.py` |
+| Agent actions | `act` tools create approval rows; only an authenticated editor can approve; one-time execution (row lock + status check); execution never sends data to third parties (mailto link / .ics download / status change) | Verified | `test_approval_requires_user_decision`, eval `agent.injection_resisted` |
+| Cost | Per-user daily token budget, global daily USD cap, per-call timeout, circuit breaker; over budget → offline mode instead of failure | Implemented | `llm/gateway.py` |
+| Rate limits | Auth 10/min, uploads 30/h, agent 20/5 min, demo 5/h per IP, API 300/min per IP (in-process; mirror at Cloudflare for multi-replica) | Implemented | `core/ratelimit.py` |
+| Headers | CSP (`script-src 'self'`), frame-ancestors none, nosniff, Referrer-Policy, Permissions-Policy, HSTS in prod, `no-store` on API | Implemented | `main.py` |
+| Metrics | `/metrics` disabled in prod unless `PAPERTRAIL_METRICS_TOKEN` is set; Bearer compared in constant time; labels are route templates, never ids | Verified (labels) | `test_metrics_endpoint_exposes_bounded_route_labels` |
+| Sharing | Owner-only member management; viewers are read-only (server-side) and get a read-only agent; member emails hidden from non-owners | Verified | `test_sharing_account.py` |
+| Account | Full JSON export; deletion requires password re-auth, removes stored files then cascades | Verified | `test_export_and_delete_account` |
+| Logging | Structured JSON with request ids; never logs document text, prompts, tokens or secrets; audit trail for auth, uploads, deletes, approvals | Implemented | `observability.py`, `audit.py` |
+| Secrets | Prod refuses to start with a default/short secret key or insecure cookies; secrets only in Key Vault / platform env | Verified (config validator) | `core/config.py` |
+| Supply chain | CodeQL (Python, TS, C++, Actions), gitleaks, pip-audit, npm audit, Trivy image scan, Dependabot, SBOM + provenance attestation on images | Implemented (runs in CI) | `.github/workflows/` |
+| Memory safety (C++) | ASan + UBSan test job; clang-tidy bugprone/analyzer as errors; iterative Tarjan (no recursion) tested on a 200k-node chain | Verified | `engine/tests/`, `ci.yml` |
+| Demo accounts | Random credentials, no password login, deleted after 24 h by the worker | Implemented | `api/auth.py`, `worker.py` |
+
+## Data handling
+
+- Classes: documents, extracted obligations, memory facts and agent runs are **Highly Sensitive**; emails are
+  **Private**; ids, error codes, usage counters are **Internal**.
+- Deleting a document deletes its blob, chunks, obligations and edges (cascades). Deleting an account cascades to
+  everything it owns.
+- Model providers receive only the text needed for the current call. Azure OpenAI is configured keyless
+  (`local_auth_enabled = false`), reached with the app's managed identity.
+
+## Open items
+
+1. Multi-replica rate limiting needs an edge rule (Cloudflare) or Redis; current limits are per process.
+2. Malware scanning of uploads (Defender for Storage) is not enabled.
+3. OCR (Azure Document Intelligence, keyless) runs only when `PAPERTRAIL_DOCINTEL_ENDPOINT` is set; otherwise scans fail with `ocr_not_configured`. Not yet tested against the live service.
+4. No independent penetration test. Before real users: review DAST results, add account deletion UI and a
+   privacy policy that names the model provider.
+5. Refresh-token cleanup job (expired rows) not scheduled yet.
+
+## Incident response (short form)
+
+Contain (pause the Container App revision or Render service, block abusive IPs at Cloudflare) → revoke (rotate
+`PAPERTRAIL_SECRET_KEY` to invalidate all sessions, rotate the database password, disable the GitHub OIDC
+credential) → investigate (audit_events, App Insights by request id) → recover from a verified Prisma Postgres
+backup into a new database → verify with the integration suite → notify affected users.

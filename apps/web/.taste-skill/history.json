@@ -1,0 +1,20 @@
+{
+ "palettes": [
+  "swap-pastels"
+ ],
+ "types": [
+  "geist"
+ ],
+ "dealt": [
+  "geist",
+  "familjen",
+  "funnel"
+ ],
+ "moments": [
+  {
+   "id": "word-highlight",
+   "at": "2026-11-28T20:10:44.368Z",
+   "seed": "efd7b6ed"
+  }
+ ]
+}

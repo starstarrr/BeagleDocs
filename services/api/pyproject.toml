@@ -1,0 +1,61 @@
+[project]
+name = "papertrail"
+version = "0.1.0"
+description = "PaperTrail API, worker and agent"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "pgvector>=0.3.6",
+  "argon2-cffi>=23.1",
+  "pyjwt>=2.9",
+  "python-multipart>=0.0.17",
+  "httpx>=0.27",
+  "pypdf>=5.1",
+  "python-docx>=1.1",
+  "python-dateutil>=2.9",
+  "sse-starlette>=2.1",
+  "email-validator>=2.2",
+  "prometheus-client>=0.21",
+  "opentelemetry-api>=1.28",
+]
+
+[project.optional-dependencies]
+azure = [
+  "azure-storage-blob>=12.23",
+  "azure-identity>=1.19",
+  "azure-monitor-opentelemetry>=1.6",
+  "azure-ai-documentintelligence>=1.0",
+]
+llm = ["openai>=1.55", "anthropic>=0.40"]
+mcp = ["mcp>=2.0"]
+
+[project.scripts]
+papertrail-worker = "papertrail.worker:main"
+papertrail-mcp = "papertrail.mcp_server:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["papertrail"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["integration: needs a PostgreSQL database (PAPERTRAIL_TEST_DATABASE_URL)"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true

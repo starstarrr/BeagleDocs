@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "Keep specs honest",
+  "description": "After code in a spec'd module changes, check it against its requirements and update the task checklist.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["services/api/papertrail/temporal/**/*.py", "engine/src/**/*.cpp", "services/api/papertrail/agent/**/*.py"] },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file covered by a spec in .kiro/specs/ just changed. Find the matching spec (temporal-engine, ptcore-engine or agent-core). Check the change against requirements.md: list any requirement it now violates or newly satisfies, and update tasks.md checkboxes to match reality. Do not change code; report in 5 lines or fewer."
+  }
+}
