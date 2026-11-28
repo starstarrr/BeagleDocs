@@ -7,6 +7,7 @@ answer from the results, citing the [S#] labels they contain. Deterministic, so 
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from papertrail.llm.types import Message, ToolCall, ToolSpec
 
@@ -110,16 +111,35 @@ def compose(question: str, turn: list[Message]) -> str:
     return "\n\n".join(parts)
 
 
+_RISK_WORDS = {"overdue": "overdue", "high": "at risk", "medium": "tight", "low": "on track", "none": "plenty of time"}
+
+
+def _pretty_date(iso: str) -> str:
+    try:
+        d = date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    return f"{d.strftime('%b')} {d.day}"
+
+
 def _bulletize(text: str) -> str:
+    """Turns tool rows `id | title | kind | due … , start by … | work | risk … [S1]` into readable bullets."""
     out = []
     for line in text.splitlines():
         if not line.startswith("- "):
             continue
         cols = [c.strip() for c in line[2:].split("|")]
-        if len(cols) >= 5:
-            title, due = cols[1], cols[3]
-            risk = cols[-1]
-            out.append(f"- {title} ({due}, {risk})")
-        else:
+        if len(cols) < 6:
             out.append(line)
+            continue
+        title, when, risk_col = cols[1], cols[3], cols[5]
+        cite = re.search(r"\[S\d+\]", risk_col)
+        risk = re.sub(r"\[S\d+\]", "", risk_col).replace("risk", "").strip()
+        due = re.search(r"due (\d{4}-\d{2}-\d{2})", when)
+        start = re.search(r"start by (\d{4}-\d{2}-\d{2})", when)
+        parts = [f"due {_pretty_date(due.group(1))}" if due else "no fixed date"]
+        if start:
+            parts.append(f"start by {_pretty_date(start.group(1))}")
+        parts.append(_RISK_WORDS.get(risk, risk))
+        out.append(f"- {title} — {' · '.join(parts)}" + (f" {cite.group(0)}" if cite else ""))
     return "\n".join(out) if out else text

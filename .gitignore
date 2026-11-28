@@ -47,3 +47,4 @@ storage/
 
 # graphify cache (graph output is committed at milestones)
 graphify-out/cache/
+.claude/
