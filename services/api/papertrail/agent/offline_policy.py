@@ -11,6 +11,10 @@ from datetime import date
 
 from papertrail.llm.types import Message, ToolCall, ToolSpec
 
+_EMAIL_INTENT = re.compile(
+    r"\be-?mail\b|\bwrite (?:to|a note to)\b|\bdraft (?:an?|the|my)? ?(?:e-?mail|message|note|reply)\b|邮件|写信",
+    re.I,
+)
 _INTENTS: list[tuple[re.Pattern[str], list[tuple[str, dict[str, object]]]]] = [
     (re.compile(r"conflict|clash|overlap|impossible|冲突|撞", re.I), [("analyze_conflicts", {})]),
     (
@@ -32,7 +36,10 @@ _INTENTS: list[tuple[re.Pattern[str], list[tuple[str, dict[str, object]]]]] = [
 ]
 
 
-_EMAIL = re.compile(r"email|e-mail|draft|write to|邮件|写信", re.I)
+_EMAIL = re.compile(
+    r"\be-?mail\b|\bwrite (?:to|a note to)\b|\bdraft (?:an?|the|my)? ?(?:e-?mail|message|note|reply)\b|邮件|写信",
+    re.I,
+)
 _NAME = re.compile(r"\b(?:Dr|Prof|Professor|Mr|Ms|Mrs)\.?\s+([A-Z][a-z]+)")
 
 
@@ -41,23 +48,22 @@ def draft_email(question: str, turn: list[Message]) -> dict[str, object]:
     name = _NAME.search(question)
     greeting = f"Dear {('Dr. ' + name.group(1)) if name else '[Name]'},"
     plan = next((m.content for m in turn if m.role == "tool" and "Priority order" in m.content), "")
-    topic = "an upcoming deadline"
+    due_phrase = ""
     for line in plan.splitlines():
-        cols = [c.strip() for c in line[2:].split("|")] if line.startswith("- ") else []
-        if len(cols) >= 4 and re.search(r"reference|letter|recommend", question + cols[1], re.I):
-            topic = cols[1]
+        due = re.search(r"due (\d{4}-\d{2}-\d{2})", line)
+        if due and re.search(r"applica|submi", line, re.I):
+            due_phrase = f" due on {_pretty_date(due.group(1))}"
             break
     wants_reference = re.search(r"reference|recommend", question, re.I)
-    ask = (
-        "Would you be willing to write a reference letter for me? I can send my CV and a draft of my personal "
-        "statement today."
-        if wants_reference
-        else "Could you help me with this? I'm happy to send anything you need."
-    )
-    body = (
-        f"{greeting}\n\nI hope you are well. I'm preparing for {topic[0].lower() + topic[1:] if topic else topic}. "
-        f"{ask}\n\nThank you for your time,\n[Your name]"
-    )
+    if wants_reference:
+        middle = (
+            f"I'm preparing an application{due_phrase}, and I would be very grateful if you could write a reference "
+            "letter for me. I can send my CV and a draft of my personal statement today, and I'm happy to share "
+            "anything else that would help."
+        )
+    else:
+        middle = f"I'm working on an upcoming deadline{due_phrase} and would appreciate your help with it."
+    body = f"{greeting}\n\nI hope you are well. {middle}\n\nThank you for your time,\n[Your name]"
     return {
         "to": "",
         "subject": "Reference letter request" if wants_reference else "Request about a deadline",
@@ -127,6 +133,29 @@ def compose(question: str, turn: list[Message]) -> str:
         parts.append("**Conflicts to fix**\n" + by_tool["analyze_conflicts"])
     elif "analyze_conflicts" in by_tool and "plan_next_steps" not in by_tool:
         parts.append(by_tool["analyze_conflicts"])
+    conflicts_text = by_tool.get("analyze_conflicts", "")
+    if (
+        re.search(r"\b(fix|resolve|solve|what can i do|how can i|options)\b|怎么办|解决", question, re.I)
+        and conflicts_text
+        and not conflicts_text.startswith("No conflicts")
+    ):
+        fixes = []
+        if "chain can't make its deadline" in conflicts_text or "can't be finished in time" in conflicts_text:
+            fixes += [
+                "- Start the first step of the chain today; every day of delay is a day short at the end.",
+                "- If someone else's lead time is the bottleneck (e.g. a referee), ask them now whether a shorter turnaround is possible, or line up a second person in parallel.",
+                "- Ask the organizer whether a late component (like a reference letter) can arrive after the main deadline.",
+            ]
+        if "focused days" in conflicts_text:
+            fixes.append(
+                "- For the overloaded week, pull the tasks with the most slack earlier, or split long tasks across the week before."
+            )
+        if "has to be done first" in conflicts_text:
+            fixes.append(
+                "- A prerequisite is due after the thing that needs it: confirm the real dates with the issuer of each document."
+            )
+        if fixes:
+            parts.append("**Ways to fix**\n" + "\n".join(fixes))
     search = by_tool.get("search_documents", "")
     if search and not search.startswith("No matching"):
         snippets = re.findall(r"\[(S\d+)\] ([^\n]+):\n<source>\n(.*?)\n</source>", search, re.S)

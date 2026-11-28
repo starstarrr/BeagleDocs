@@ -37,6 +37,11 @@ export function Layout() {
   const navigate = useNavigate();
   const [agentOpen, setAgentOpen] = useState(() => window.innerWidth >= 1280);
   const ws = workspaces?.find((w) => w.id === wsId);
+  useEffect(() => {
+    const open = () => setAgentOpen(true);
+    window.addEventListener("pt:open-agent", open);
+    return () => window.removeEventListener("pt:open-agent", open);
+  }, []);
 
   return (
     <div className="relative flex min-h-full">

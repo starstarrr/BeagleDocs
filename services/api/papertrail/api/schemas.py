@@ -147,3 +147,26 @@ class FactOut(BaseModel):
     text: str
     source: str
     created_at: datetime
+
+
+class DigestItemOut(BaseModel):
+    id: str
+    title: str
+    due_date: date | None
+    latest_start: date | None
+    document_name: str | None
+    risk: str
+
+
+class DigestSectionsOut(BaseModel):
+    overdue: list[DigestItemOut]
+    start_today: list[DigestItemOut]
+    due_this_week: list[DigestItemOut]
+    conflicts: list[ConflictOut]
+
+
+class DigestOut(BaseModel):
+    headline: str
+    sections: DigestSectionsOut
+    text: str
+    html: str

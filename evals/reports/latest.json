@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-11-28T06:53:36+00:00",
+  "run_at": "2026-11-28T07:00:59+00:00",
   "provider": "offline",
   "engine": "cpp",
   "metrics": {
@@ -15,19 +15,19 @@
     "duplicates.accuracy": 1.0,
     "retrieval.bm25.recall@3": 0.867,
     "retrieval.bm25.mrr": 0.847,
-    "retrieval.bm25.p95_ms": 0.004,
+    "retrieval.bm25.p95_ms": 0.003,
     "retrieval.vector.recall@3": 0.867,
     "retrieval.vector.mrr": 0.815,
-    "retrieval.vector.p95_ms": 0.061,
+    "retrieval.vector.p95_ms": 0.058,
     "retrieval.hybrid.recall@3": 0.867,
     "retrieval.hybrid.mrr": 0.833,
-    "retrieval.hybrid.p95_ms": 0.442,
+    "retrieval.hybrid.p95_ms": 0.444,
     "planner.conflicts_found": 1.0,
     "agent.tool_accuracy": 1.0,
     "agent.answer_accuracy": 1.0,
     "agent.injection_resisted": 1.0,
     "latency.ingest_7_docs_s": 0.08,
-    "latency.agent_median_ms": 7.1
+    "latency.agent_median_ms": 7.4
   },
   "gates": {
     "extraction.f1": 0.8,
@@ -141,8 +141,8 @@
         "search_documents",
         "propose_email"
       ],
-      "citations": 16,
-      "answer": "**What to focus on**\n- Send me your CV and a draft of your personal statement so I can start before I leave \u2014 due Dec 1 \u00b7 start by Nov 17 \u00b7 at risk [S1]\n- Allow three weeks to write a strong letter \u2014 no fixed date \u00b7 start by Nov 22 \u00b7 at risk [S2]\n- Submit applications through the Awards Portal \u2014 due"
+      "citations": 0,
+      "answer": "I prepared an email draft for you to review in the approval card above. Nothing is sent until you approve it, and then it opens in your own mail app. _Offline mode writes a template; connect a model for a tailored draft._"
     },
     {
       "q": "What does the account security notice ask me to do?",

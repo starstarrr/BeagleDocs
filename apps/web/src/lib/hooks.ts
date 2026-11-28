@@ -35,6 +35,7 @@ export function useDocuments(wsId: string) {
       last.current = ready;
       void qc.invalidateQueries({ queryKey: ["plan", wsId] });
       void qc.invalidateQueries({ queryKey: ["graph", wsId] });
+      void qc.invalidateQueries({ queryKey: ["digest", wsId] });
     }
   }, [ready, wsId, qc]);
   return q;

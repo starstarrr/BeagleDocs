@@ -38,3 +38,11 @@ export type AgentEvent =
   | { type: "answer"; text: string; citations: Citation[]; degraded: boolean }
   | { type: "error"; message: string }
   | { type: "done"; run_id: string; ms: number; tokens: { in: number; out: number } };
+
+export interface DigestItem { id: string; title: string; due_date: string | null; latest_start: string | null; document_name: string | null; risk: Risk }
+export interface Digest {
+  headline: string;
+  sections: { overdue: DigestItem[]; start_today: DigestItem[]; due_this_week: DigestItem[]; conflicts: Conflict[] };
+  text: string;
+  html: string;
+}

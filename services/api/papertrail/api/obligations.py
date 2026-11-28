@@ -14,6 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from papertrail.api.deps import WorkspaceDep
 from papertrail.api.schemas import (
     ConflictOut,
+    DigestItemOut,
+    DigestOut,
+    DigestSectionsOut,
     EdgeIn,
     ObligationCreate,
     ObligationOut,
@@ -23,6 +26,7 @@ from papertrail.api.schemas import (
 from papertrail.core.errors import Conflict, NotFound
 from papertrail.db.models import Document, Entity, EntityMention, Obligation, ObligationEdge, Workspace
 from papertrail.db.session import scoped_session
+from papertrail.digest.service import build_digest, render_html, render_text
 from papertrail.planner.service import PlannedItem, build_plan, this_week
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["obligations"])
@@ -106,6 +110,29 @@ async def get_plan(
         focus=focus,
         engine=plan.engine,
         stats=stats,
+    )
+
+
+@router.get("/digest", response_model=DigestOut)
+async def get_digest(
+    access: WorkspaceDep,
+    horizon_days: int = Query(default=7, ge=1, le=90, description="Days ahead for 'due this week'"),
+) -> DigestOut:
+    today = local_today(access.timezone)
+    async with scoped_session(access.workspace_id) as s:
+        plan = await build_plan(s, access.workspace_id, today)
+    digest = build_digest(plan, horizon_days=horizon_days)
+    sections = DigestSectionsOut(
+        overdue=[DigestItemOut(**item.__dict__) for item in digest.overdue],
+        start_today=[DigestItemOut(**item.__dict__) for item in digest.start_today],
+        due_this_week=[DigestItemOut(**item.__dict__) for item in digest.due_this_week],
+        conflicts=[ConflictOut(**c.__dict__) for c in digest.conflicts],
+    )
+    return DigestOut(
+        headline=digest.headline,
+        sections=sections,
+        text=render_text(digest),
+        html=render_html(digest),
     )
 
 

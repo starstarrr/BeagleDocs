@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Check, ChevronDown, Download, Mail, Search, Send, ShieldCheck, ShieldAlert, Wrench, X } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { post, streamAgent } from "../lib/api";
 import { useApprovals, useWorkspaceId } from "../lib/hooks";
@@ -74,6 +74,15 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
       qc.invalidateQueries({ queryKey: ["facts", wsId] });
     }
   }
+
+  // Other pages can hand the agent a question (e.g. "how do I fix this conflict?").
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  useEffect(() => {
+    const handler = (e: Event) => void askRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener("pt:ask", handler);
+    return () => window.removeEventListener("pt:ask", handler);
+  }, []);
 
   const onSubmit = (e: FormEvent) => { e.preventDefault(); void ask(input); };
 

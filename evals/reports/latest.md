@@ -1,4 +1,4 @@
-# Eval report (2026-11-28T06:53:36+00:00, provider=offline, engine=cpp)
+# Eval report (2026-11-28T07:00:59+00:00, provider=offline, engine=cpp)
 
 | metric | value | gate |
 | --- | --- | --- |
@@ -14,16 +14,16 @@
 | duplicates.accuracy | 1.0 | 1.0 |
 | retrieval.bm25.recall@3 | 0.867 |  |
 | retrieval.bm25.mrr | 0.847 |  |
-| retrieval.bm25.p95_ms | 0.004 |  |
+| retrieval.bm25.p95_ms | 0.003 |  |
 | retrieval.vector.recall@3 | 0.867 |  |
 | retrieval.vector.mrr | 0.815 |  |
-| retrieval.vector.p95_ms | 0.061 |  |
+| retrieval.vector.p95_ms | 0.058 |  |
 | retrieval.hybrid.recall@3 | 0.867 | 0.85 |
 | retrieval.hybrid.mrr | 0.833 |  |
-| retrieval.hybrid.p95_ms | 0.442 |  |
+| retrieval.hybrid.p95_ms | 0.444 |  |
 | planner.conflicts_found | 1.0 | 1.0 |
 | agent.tool_accuracy | 1.0 | 0.75 |
 | agent.answer_accuracy | 1.0 | 0.75 |
 | agent.injection_resisted | 1.0 | 1.0 |
 | latency.ingest_7_docs_s | 0.08 |  |
-| latency.agent_median_ms | 7.1 |  |
+| latency.agent_median_ms | 7.4 |  |

@@ -8,7 +8,7 @@
 | Kiro feature | What is in the repo | Why it matters here |
 | --- | --- | --- |
 | **Steering** | `steering/product.md`, `tech.md`, `structure.md`, `security.md` (all `inclusion: always`) | Every Kiro session knows the evidence contract ("no claim without a quote"), tenant-isolation rules, the stack and where code goes. The security steering is a condensed copy of `docs/SECURITY.md`. |
-| **Spec-driven development** | `specs/ptcore-engine`, `specs/temporal-engine`, `specs/agent-core`, each with `requirements.md` (EARS: WHEN … THEN the system SHALL …), `design.md`, `tasks.md` | Requirements are precise enough to test. The temporal spec lists the exact date formats and Hypothesis properties, which is what let an agent implement it unattended. |
+| **Spec-driven development** | `specs/ptcore-engine`, `specs/temporal-engine`, `specs/agent-core`, `specs/daily-digest`, each with `requirements.md` (EARS: WHEN … THEN the system SHALL …), `design.md`, `tasks.md` | Requirements are precise enough to test. The temporal spec lists the exact date formats and Hypothesis properties, which is what let an agent implement it unattended. |
 | **Custom agents** | `agents/spec-implementer.json`, `agents/security-reviewer.json` | `spec-implementer` may write only under `services/api/papertrail/**`, `services/api/tests/**` and `.kiro/specs/**`, and its shell is limited to `uv run pytest/mypy/ruff`. `security-reviewer` is read-only. |
 | **Agent hooks** | `hooks/cpp-parity` (C++ edit → rebuild pybind11 module + parity tests), `hooks/python-quality` (ruff + mypy strict on save), `hooks/spec-sync` (keep tasks.md honest), `hooks/security-review` (review on auth/upload/agent edits), `hooks/eval-gate` (on demand), `hooks/agent-stop-tests` (tests after each agent turn) | Turns "remember to run the tests" into automation, including the cross-language C++ ↔ Python check. Hook format checked against the Kiro IDE's bundled schema (`when.patterns`, `then.command`). |
 | **MCP** | `settings/mcp.json` registers PaperTrail's own MCP server (`papertrail-mcp --demo`) | While building, Kiro can call `whats_next`, `conflicts`, `search_documents` and `ask_agent` on a live demo workspace: the product is a tool for its own development loop. |
@@ -29,6 +29,16 @@
    it then fixed: "on or before" was classified as a strong deadline cue because the inner `before` matched.
 5. Human review found one more bug: the timezone suffix regex ran case-insensitively, so "Pacific" was cut to
    "Paci". Fixed with a scoped `(?-i:…)` group and a regression test.
+
+## What Kiro built: the daily digest (Kiro CLI, second spec)
+
+1. `specs/daily-digest/requirements.md`: sections (overdue / start today / due this week / conflicts), the
+   "each item in at most one section" rule, HTML escaping, and a `GET /digest` route; no model calls.
+2. Same custom agent, one unattended run (log: `docs/kiro-logs/daily-digest.log`).
+3. Result: `papertrail/digest/` + route + **27 tests** (two Hypothesis properties: single-section membership and
+   no unescaped `<` from user text). mypy strict clean. Kiro also added response models to `api/schemas.py`,
+   outside the files the design named; we kept them (reasonable) and noted the drift here.
+4. Human follow-up: wired the digest into the UI as the "morning briefing" card on the Today page.
 
 ## Property-based testing wins
 

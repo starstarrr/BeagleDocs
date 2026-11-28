@@ -151,3 +151,10 @@ def test_strict_schema_is_closed_and_fully_required() -> None:
                 walk(v)
 
     walk(schema)
+
+
+def test_email_intent_ignores_the_word_draft_in_document_text() -> None:
+    from papertrail.agent.offline_policy import _EMAIL
+
+    assert not _EMAIL.search("How can I fix this? Send me your CV and a draft of your personal statement")
+    assert _EMAIL.search("Draft an email asking Dr. Chen for a reference letter")
