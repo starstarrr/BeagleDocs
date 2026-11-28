@@ -39,6 +39,11 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
     model is `claude-opus-5-5` ($4/$20 per M tokens); set `PAPERTRAIL_ANTHROPIC_MODEL=claude-haiku-5-5`
     ($0.10/$0.50) if cost matters more than quality. Server-side refusal fallbacks are enabled for Opus.
   - Either way the gateway enforces `PAPERTRAIL_GLOBAL_DAILY_USD_CAP` (default $5/day).
+- [ ] **Email (password reset + morning reminders):** without this, mail is only logged. Any SMTP provider works,
+      for example Resend (free tier) or Azure Communication Services. Set on the host:
+      `PAPERTRAIL_EMAIL_BACKEND=smtp`, `PAPERTRAIL_SMTP_HOST`, `PAPERTRAIL_SMTP_PORT=587`, `PAPERTRAIL_SMTP_USERNAME`,
+      `PAPERTRAIL_SMTP_PASSWORD`, `PAPERTRAIL_EMAIL_FROM="PaperTrail <no-reply@your-domain>"`, and
+      `PAPERTRAIL_PUBLIC_BASE_URL=https://<your site>` so links in emails point at the live site.
 - [ ] **GitHub settings** (for CI/CD):
   - Settings → Environments → `production` → required reviewer = you (deploys wait for your click).
   - Variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`,

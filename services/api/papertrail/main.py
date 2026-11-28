@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from papertrail import __version__, engine, metrics
-from papertrail.api import account, agent, auth, members, obligations, workspaces
+from papertrail.api import account, agent, auth, members, notifications, obligations, workspaces
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError
 from papertrail.core.ratelimit import api_limiter
@@ -184,6 +184,7 @@ def create_app() -> FastAPI:
         agent.router,
         members.router,
         account.router,
+        notifications.router,
     ):
         app.include_router(r, prefix="/api", dependencies=[Depends(_record_route)])
 

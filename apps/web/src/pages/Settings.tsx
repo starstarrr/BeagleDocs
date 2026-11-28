@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Plus, Trash2, UserPlus, Users } from "lucide-react";
+import { Bell, Download, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/ui";
@@ -23,10 +23,51 @@ export function Settings() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageHeader title="Settings" subtitle={ws ? `${ws.name} · ${ws.pack} workspace · you are ${ws.role}` : undefined} />
+      <Reminders />
       {ws && <Sharing ws={ws} />}
       <NewWorkspace />
       <Account ws={ws} canDeleteWorkspace={(workspaces?.length ?? 0) > 1} />
     </div>
+  );
+}
+
+interface Prefs { reminders_enabled: boolean; reminder_hour: number }
+
+function Reminders() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ["notifications"], queryFn: () => api<Prefs>("/notifications") });
+  const [note, setNote] = useState("");
+  if (!data) return null;
+  async function save(next: Prefs) {
+    await api("/notifications", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
+    await qc.invalidateQueries({ queryKey: ["notifications"] });
+  }
+  async function test() {
+    setNote("");
+    const r = await post<{ sent: boolean; reason: string }>("/notifications/test");
+    setNote(r.sent ? "Sent. Check your inbox." : r.reason);
+  }
+  return (
+    <section className="card space-y-4 p-5" aria-label="Reminder emails">
+      <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><Bell size={18} className="text-accent" /> Reminder emails</h2>
+      <p className="text-base text-ink-soft">One email a morning, only when something is overdue, needs starting or is due this week.</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex min-h-11 items-center gap-2 text-base">
+          <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={data.reminders_enabled}
+            onChange={(e) => void save({ ...data, reminders_enabled: e.target.checked })} />
+          Send me reminders
+        </label>
+        <label className="flex items-center gap-2 text-base">After
+          <select className="input w-auto" value={data.reminder_hour} disabled={!data.reminders_enabled}
+            onChange={(e) => void save({ ...data, reminder_hour: Number(e.target.value) })}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${String(h).padStart(2, "0")}:00`}</option>)}
+          </select>
+        </label>
+        {!user?.is_demo && <button className="btn btn-outline" onClick={() => void test()}>Send me today’s digest now</button>}
+      </div>
+      {note && <p role="status" className="text-sm text-ink-soft">{note}</p>}
+    </section>
   );
 }
 

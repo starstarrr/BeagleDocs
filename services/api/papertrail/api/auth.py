@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Cookie, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Cookie, Request, Response
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, update
 
 from papertrail.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, UserDep
 from papertrail.api.schemas import LoginIn, RegisterIn, UserOut
 from papertrail.audit import audit
 from papertrail.core.config import get_settings
-from papertrail.core.errors import Conflict, Forbidden, Unauthorized
+from papertrail.core.errors import AppError, Conflict, Forbidden, Unauthorized
 from papertrail.core.ratelimit import auth_limiter, demo_limiter
 from papertrail.core.security import (
     create_access_token,
@@ -21,8 +23,10 @@ from papertrail.core.security import (
     new_refresh_token,
     verify_password,
 )
-from papertrail.db.models import Membership, RefreshToken, User, Workspace
+from papertrail.db.models import Membership, PasswordResetToken, RefreshToken, User, Workspace
 from papertrail.db.session import global_session
+from papertrail.notify import templates
+from papertrail.notify.email import Email, get_sender
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -161,6 +165,80 @@ async def logout(response: Response, pt_refresh: str | None = Cookie(default=Non
                     .values(revoked_at=datetime.now(UTC))
                 )
                 await db.commit()
+    response.delete_cookie(ACCESS_COOKIE, path="/")
+    response.delete_cookie(REFRESH_COOKIE, path="/api/auth")
+
+
+class ForgotIn(BaseModel):
+    email: EmailStr
+
+
+class ResetIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=10, max_length=200)
+
+
+RESET_TTL = timedelta(minutes=30)
+
+
+@router.post("/password/forgot", status_code=202)
+async def forgot_password(body: ForgotIn, request: Request, background: BackgroundTasks) -> dict[str, str]:
+    """Same answer whether or not the account exists; the email goes out after the response."""
+    auth_limiter.hit("forgot-ip:" + client_ip(request))
+    auth_limiter.hit("forgot-email:" + body.email.lower())
+    async with global_session() as db:
+        user = (
+            await db.execute(select(User).where(User.email == body.email.lower(), User.is_demo.is_(False)))
+        ).scalar_one_or_none()
+        if user is not None:
+            token = secrets.token_urlsafe(32)
+            db.add(
+                PasswordResetToken(
+                    user_id=user.id, token_hash=hash_token(token), expires_at=datetime.now(UTC) + RESET_TTL
+                )
+            )
+            await db.commit()
+            link = f"{get_settings().public_base_url.rstrip('/')}/reset-password?token={token}"
+            background.add_task(_send_quietly, templates.password_reset(user.email, user.display_name, link))
+            await audit("auth.password_reset_requested", user_id=user.id)
+    return {"status": "If that email has an account, a reset link is on its way."}
+
+
+async def _send_quietly(email: Email) -> None:
+    try:
+        await get_sender().send(email)
+    except AppError:
+        pass  # logged by the sender; the user can ask again
+
+
+@router.post("/password/reset", status_code=204)
+async def reset_password(body: ResetIn, request: Request, response: Response) -> None:
+    auth_limiter.hit("reset-ip:" + client_ip(request))
+    now = datetime.now(UTC)
+    async with global_session() as db:
+        row = (
+            await db.execute(
+                select(PasswordResetToken)
+                .where(PasswordResetToken.token_hash == hash_token(body.token))
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if row is None or row.used_at is not None or row.expires_at < now:
+            raise Unauthorized("This reset link is invalid or has expired", code="reset_invalid")
+        user = await db.get(User, row.user_id)
+        if user is None:
+            raise Unauthorized("This reset link is invalid or has expired", code="reset_invalid")
+        row.used_at = now
+        user.password_hash = hash_password(body.password)
+        # Sign out everywhere: every refresh token of the account is revoked.
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+        await db.commit()
+        user_id = user.id
+    await audit("auth.password_reset", user_id=user_id)
     response.delete_cookie(ACCESS_COOKIE, path="/")
     response.delete_cookie(REFRESH_COOKIE, path="/api/auth")
 

@@ -21,6 +21,22 @@ from papertrail.observability import setup
 
 log = logging.getLogger("papertrail.worker")
 IDLE_SLEEP = 1.0
+REMINDER_EVERY = timedelta(minutes=10)
+
+
+async def maybe_send_reminders(state: dict[str, datetime]) -> None:
+    from papertrail.notify.reminders import send_due_reminders
+
+    now = datetime.now(UTC)
+    if now - state.get("last", datetime.min.replace(tzinfo=UTC)) < REMINDER_EVERY:
+        return
+    state["last"] = now
+    try:
+        await send_due_reminders(now)
+    except Exception:
+        log.warning("reminder_pass_failed", exc_info=True)
+
+
 DEMO_TTL = timedelta(hours=24)
 
 
@@ -79,7 +95,9 @@ async def main_async() -> None:
             pass
     log.info("worker_started")
     last_cleanup = datetime.min.replace(tzinfo=UTC)
+    reminder_state: dict[str, datetime] = {}
     while not stop.is_set():
+        await maybe_send_reminders(reminder_state)
         try:
             busy = await run_one()
         except Exception:
@@ -103,7 +121,9 @@ async def main_async() -> None:
 async def embedded_loop() -> None:
     """Worker loop running inside the API process; cancelled on shutdown."""
     log.info("embedded_worker_started")
+    reminder_state: dict[str, datetime] = {}
     while True:
+        await maybe_send_reminders(reminder_state)
         try:
             busy = await run_one()
         except asyncio.CancelledError:
