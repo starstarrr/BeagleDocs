@@ -117,7 +117,7 @@ jobs:
         working-directory: infra/terraform
     steps:
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - run: terraform fmt -check -recursive -diff
         continue-on-error: true # advisory: formatting was hand-aligned (no local terraform yet); run `terraform fmt` to fix
       - run: terraform init -backend=false -input=false
