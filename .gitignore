@@ -47,4 +47,7 @@ storage/
 
 # graphify cache (graph output is committed at milestones)
 graphify-out/cache/
-.claude/
+.claude/launch.json
+terraform.tfvars
+evals/reports/_blobs/
+storage/

@@ -31,7 +31,7 @@ azure = [
   "azure-monitor-opentelemetry>=1.6",
 ]
 llm = ["openai>=1.55", "anthropic>=0.40"]
-mcp = ["mcp>=1.2"]
+mcp = ["mcp>=2.0"]
 
 [project.scripts]
 papertrail-worker = "papertrail.worker:main"

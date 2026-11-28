@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Tests after every agent turn",
+  "description": "When a Kiro agent turn finishes, run the fast unit and property tests so regressions surface immediately.",
+  "version": "1",
+  "when": { "type": "agentStop" },
+  "then": { "type": "runCommand", "command": "uv run pytest services/api/tests/unit services/api/tests/property -q -x" }
+}

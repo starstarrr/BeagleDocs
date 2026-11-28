@@ -1,0 +1,13 @@
+Harbourview Property Management
+Tenancy renewal notice
+
+Dear Resident,
+
+Your fixed-term tenancy at Unit 1204 ends on {{D+60|long}}. If you wish to renew, please sign the attached renewal agreement and return it to our office no later than {{D+21|long}}.
+
+Tenants who do not plan to renew must give written notice of at least one month before the end of the tenancy.
+
+Monthly rent will increase to $2,310.00 starting with the first payment after renewal. A tenant insurance certificate must be provided with every renewal.
+
+Kind regards,
+The Harbourview team

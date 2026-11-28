@@ -1,0 +1,65 @@
+# Owner TODO (things only you can do)
+
+Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requests close **Tue Dec 1, 12:00 PM PT**.
+
+## 1. Today / tomorrow (blocking)
+
+- [ ] **Read this honestly first: Kiro usage.** The rules say the project must be *built using Kiro* and judges
+      score "how thoroughly and skillfully" Kiro was used; "insufficient use of Kiro" can disqualify. So far
+      Kiro CLI implemented the temporal engine from its spec, and the `.kiro/` folder holds steering, three specs,
+      two custom agents, six hooks and MCP config. Most other code was written with Claude Code. Over the next days,
+      do substantial work **in Kiro** (IDE spec → tasks, hooks firing, MCP) and keep logs/screenshots.
+      `docs/KIRO_USAGE.md` lists what to capture.
+- [ ] **Request the 4,000 free Kiro credits** (Credit Request Form on the Devpost page) **before Dec 1, 12:00 PM PT**.
+- [ ] **Register on Devpost** (kiroween.devpost.com). Category: **Frankenstein**; also tick **Best Student
+      Project** (needs LinkedIn, student email, year, degree, school).
+- [ ] **Push and open a PR:** `git push -u origin feat/foundation`, then a PR into `main` so CI runs for the first
+      time. The Docker build and Terraform validate have never run (no Docker daemon or Terraform locally), so
+      expect to fix small things there.
+- [ ] **Make the repo public** and confirm GitHub shows **MIT** in the About box (the rules require a detected
+      open-source license). Keep `.kiro/` committed (it is, and it is not in `.gitignore`).
+
+## 2. Accounts and keys (for the hosted demo URL)
+
+- [ ] **Database: Prisma Postgres** (your $10 plan). Create a database and run `CREATE EXTENSION IF NOT EXISTS vector;`.
+      Copy the connection string (starts with `postgres://` or `postgresql://`; append `?sslmode=require` if not present).
+- [ ] **Pick a host:**
+  - **Azure (recommended for the resume):** activate **Azure for Students** ($100 credit, no card). Install the Azure
+    CLI (`brew install azure-cli`) and Terraform (`brew install terraform`), run `az login`, then tell me. I'll run
+    `terraform apply` with you. If Azure OpenAI quota is not available on the student subscription, set
+    `enable_openai = false` (the app then runs offline or on Claude).
+  - **Render (fastest):** New → Blueprint → this repo (`render.yaml`). Set `PAPERTRAIL_DATABASE_URL`. Your $7
+    plan covers one starter service, enough for the judges.
+- [ ] **Model provider** (pick one; the app works without one in offline mode):
+  - Azure OpenAI through Terraform (keyless, managed identity), or
+  - an Anthropic API key → set `PAPERTRAIL_LLM_PROVIDER=anthropic` and `PAPERTRAIL_ANTHROPIC_API_KEY`. The default
+    model is `claude-opus-5-5` ($4/$20 per M tokens); set `PAPERTRAIL_ANTHROPIC_MODEL=claude-haiku-5-5`
+    ($0.10/$0.50) if cost matters more than quality. Server-side refusal fallbacks are enabled for Opus.
+  - Either way the gateway enforces `PAPERTRAIL_GLOBAL_DAILY_USD_CAP` (default $5/day).
+- [ ] **GitHub settings** (for CI/CD):
+  - Settings → Environments → `production` → required reviewer = you (deploys wait for your click).
+  - Variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`,
+    `AZURE_API_APP`, `AZURE_WORKER_APP` (Terraform prints them).
+  - Secret: `PAPERTRAIL_DATABASE_URL`.
+  - Branch protection on `main`: require the CI checks and a PR.
+  - After the first image push, set the GHCR package `papertrail-api` to **public** (or give Container Apps a pull token).
+- [ ] **Cloudflare (optional):** only useful with your own domain (proxy + WAF + a rate-limit rule on `/api/auth/*`).
+      The free `*.azurecontainerapps.io` / `*.onrender.com` URL is fine for judging.
+
+## 3. Submission materials
+
+- [ ] **Demo video under 3 minutes** on YouTube (public). Script: `docs/DEMO_SCRIPT.md`. No copyrighted music.
+- [ ] **Text description + Kiro write-up**: start from `README.md` and `docs/KIRO_USAGE.md`.
+- [ ] **Bonus (optional):** blog post that says it was written for Kiroween 2026; a social post starting with
+      `#KiroweenHackathon26` saying what you liked about Kiro, in your own words (judged on originality).
+- [ ] **Eligibility check:** you enter as a resident of British Columbia, which is eligible. Quebec residents
+      are excluded, so submit before you move to Montreal, and read the rules yourself if your residency
+      changes before the prize is awarded.
+
+## 4. Decisions I made for you (change any of them)
+
+- Category Frankenstein (C++ engine + Python agent + TypeScript UI + Azure + Postgres/pgvector + MCP), with a
+  Haunted theme toggle so it also looks good for the Costume Contest crowd.
+- Python FastAPI backend; C++ only where it is the right tool (search and graph engine), with a Python fallback.
+- Same-origin deployment (API serves the built web app), so no CORS and no third-party cookies.
+- Emails are never sent by the server: an approved email becomes a `mailto:` draft in your mail app.

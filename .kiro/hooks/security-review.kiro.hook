@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "name": "Security review on sensitive paths",
+  "description": "Ask for a focused security review when routes, uploads, the agent loop or auth change.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["services/api/papertrail/api/**/*.py", "services/api/papertrail/agent/**/*.py", "services/api/papertrail/ingestion/**/*.py", "services/api/papertrail/core/security.py"] },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Review the file that just changed against .kiro/steering/security.md. Check: every tenant query is scoped by workspace_id and runs in scoped_session; no authorization comes from the request body; uploads are sniffed and size-limited; document text never enters instructions outside <source> tags; agent act-tools only create approvals; no secrets, tokens, prompts or document text are logged. Report concrete findings with file:line and a one-line fix, or 'No findings'."
+  }
+}

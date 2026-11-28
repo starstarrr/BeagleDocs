@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "papertrail": {
+      "command": "uv",
+      "args": ["run", "--directory", "services/api", "papertrail-mcp", "--demo"],
+      "env": { "PAPERTRAIL_URL": "http://localhost:8000" },
+      "disabled": false,
+      "autoApprove": ["whats_next", "conflicts", "search_documents"]
+    }
+  }
+}

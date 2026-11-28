@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Python lint + strict types",
+  "description": "Run ruff and mypy --strict on the API package whenever a Python file in it is saved.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["services/api/papertrail/**/*.py"] },
+  "then": { "type": "runCommand", "command": "uv run ruff check services/api && uv run mypy services/api/papertrail" }
+}

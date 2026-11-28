@@ -32,6 +32,39 @@ _INTENTS: list[tuple[re.Pattern[str], list[tuple[str, dict[str, object]]]]] = [
 ]
 
 
+_EMAIL = re.compile(r"email|e-mail|draft|write to|邮件|写信", re.I)
+_NAME = re.compile(r"\b(?:Dr|Prof|Professor|Mr|Ms|Mrs)\.?\s+([A-Z][a-z]+)")
+
+
+def draft_email(question: str, turn: list[Message]) -> dict[str, object]:
+    """Template draft grounded in the plan the tools returned (offline mode has no model to write prose)."""
+    name = _NAME.search(question)
+    greeting = f"Dear {('Dr. ' + name.group(1)) if name else '[Name]'},"
+    plan = next((m.content for m in turn if m.role == "tool" and "Priority order" in m.content), "")
+    topic = "an upcoming deadline"
+    for line in plan.splitlines():
+        cols = [c.strip() for c in line[2:].split("|")] if line.startswith("- ") else []
+        if len(cols) >= 4 and re.search(r"reference|letter|recommend", question + cols[1], re.I):
+            topic = cols[1]
+            break
+    wants_reference = re.search(r"reference|recommend", question, re.I)
+    ask = (
+        "Would you be willing to write a reference letter for me? I can send my CV and a draft of my personal "
+        "statement today."
+        if wants_reference
+        else "Could you help me with this? I'm happy to send anything you need."
+    )
+    body = (
+        f"{greeting}\n\nI hope you are well. I'm preparing for {topic[0].lower() + topic[1:] if topic else topic}. "
+        f"{ask}\n\nThank you for your time,\n[Your name]"
+    )
+    return {
+        "to": "",
+        "subject": "Reference letter request" if wants_reference else "Request about a deadline",
+        "body": body,
+    }
+
+
 def _last_user(messages: list[Message]) -> tuple[int, str]:
     for i in range(len(messages) - 1, -1, -1):
         if messages[i].role == "user":
@@ -56,7 +89,11 @@ def decide(messages: list[Message], tools: list[ToolSpec]) -> tuple[str, list[To
                 calls.append(ToolCall("offline_s", "search_documents", {"query": question[:300], "k": 4}))
                 return "", calls
         return "", [ToolCall("offline_0", "search_documents", {"query": question[:300], "k": 5})]
-    return compose(question, messages[idx + 1 :]), []
+    turn = messages[idx + 1 :]
+    called = {c.name for m in turn if m.role == "assistant" for c in m.tool_calls}
+    if _EMAIL.search(question) and "propose_email" in available and "propose_email" not in called:
+        return "", [ToolCall("offline_email", "propose_email", draft_email(question, turn))]
+    return compose(question, turn), []
 
 
 def _first_sentence_with(text: str, words: set[str]) -> str:
@@ -74,6 +111,12 @@ def compose(question: str, turn: list[Message]) -> str:
     parts: list[str] = []
     words = {w for w in re.findall(r"[a-z0-9]{4,}", question.lower())}
 
+    if "propose_email" in by_tool:  # the draft lives in the approval card; keep the answer short
+        return (
+            "I prepared an email draft for you to review in the approval card above. Nothing is sent until you "
+            "approve it, and then it opens in your own mail app. "
+            "_Offline mode writes a template; connect a model for a tailored draft._"
+        )
     if "remember_fact" in by_tool:
         parts.append(by_tool["remember_fact"].replace("Saved:", "Got it, I'll remember:"))
     if "plan_next_steps" in by_tool:
@@ -84,13 +127,6 @@ def compose(question: str, turn: list[Message]) -> str:
         parts.append("**Conflicts to fix**\n" + by_tool["analyze_conflicts"])
     elif "analyze_conflicts" in by_tool and "plan_next_steps" not in by_tool:
         parts.append(by_tool["analyze_conflicts"])
-    if re.search(r"email|draft|write to|邮件", question, re.I):
-        parts.append(
-            "**Draft email** (edit before sending)\n\nSubject: Request regarding an upcoming deadline\n\n"
-            "Dear [Name],\n\nI hope you are well. I am preparing for an upcoming deadline and would be grateful "
-            "for your help with [request]. The deadline is [date]. Please let me know if you need anything from "
-            "me.\n\nThank you,\n[Your name]\n\n_Offline mode writes a template; connect a model for a tailored draft._"
-        )
     search = by_tool.get("search_documents", "")
     if search and not search.startswith("No matching"):
         snippets = re.findall(r"\[(S\d+)\] ([^\n]+):\n<source>\n(.*?)\n</source>", search, re.S)
@@ -111,7 +147,13 @@ def compose(question: str, turn: list[Message]) -> str:
     return "\n\n".join(parts)
 
 
-_RISK_WORDS = {"overdue": "overdue", "high": "at risk", "medium": "tight", "low": "on track", "none": "plenty of time"}
+_RISK_WORDS = {
+    "overdue": "overdue",
+    "high": "at risk",
+    "medium": "tight",
+    "low": "on track",
+    "none": "plenty of time",
+}
 
 
 def _pretty_date(iso: str) -> str:

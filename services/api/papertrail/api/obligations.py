@@ -199,6 +199,29 @@ async def remove_edge(access: WorkspaceDep, from_id: uuid.UUID, to_id: uuid.UUID
         )
 
 
+@router.get("/search")
+async def search_documents(
+    access: WorkspaceDep, q: str = Query(min_length=1, max_length=500), k: int = Query(default=8, ge=1, le=20)
+) -> list[dict[str, object]]:
+    """Hybrid (BM25 + vector, RRF, MMR) search over this workspace's documents."""
+    from papertrail.retrieval.service import search
+
+    async with scoped_session(access.workspace_id) as s:
+        hits = await search(s, access.workspace_id, q, k=k)
+    return [
+        {
+            "document_id": str(h.document_id),
+            "filename": h.filename,
+            "page": h.page,
+            "start": h.start,
+            "end": h.end,
+            "text": h.text,
+            "score": round(h.score, 5),
+        }
+        for h in hits
+    ]
+
+
 @router.get("/graph")
 async def get_graph(access: WorkspaceDep) -> dict[str, object]:
     """Context graph: documents, obligations, entities and how they connect."""

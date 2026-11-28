@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "C++ engine parity check",
+  "description": "When the C++ engine changes, rebuild the pybind11 module and re-run the Hypothesis tests that compare it with the Python reference.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["engine/src/**/*.cpp", "engine/include/**/*.hpp", "engine/bindings/**/*.cpp"] },
+  "then": { "type": "runCommand", "command": "uv sync -q --reinstall-package ptcore && uv run pytest services/api/tests/property -q" }
+}

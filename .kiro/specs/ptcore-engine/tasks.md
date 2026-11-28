@@ -10,4 +10,4 @@
 - [x] 8. pybind11 bindings releasing the GIL in search calls _(Req 6.1)_
 - [x] 9. Python reference implementation `papertrail.engine_py` _(Req 6.2)_
 - [x] 10. Property tests: C++ == Python on random inputs _(Req 6.2)_
-- [ ] 11. Benchmark script: C++ vs Python on 10k chunks, results in `docs/benchmarks.md`
+- [x] 11. Benchmark script: C++ vs Python (and NumPy) on 10k chunks, results in `docs/benchmarks.md`
