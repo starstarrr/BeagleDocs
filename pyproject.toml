@@ -39,3 +39,9 @@ known-first-party = ["papertrail", "ptcore", "evals"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S", "PTH"]
 "evals/**" = ["S", "PTH", "B023"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
