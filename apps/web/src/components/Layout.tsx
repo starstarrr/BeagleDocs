@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { Bot, FileText, GanttChartSquare, Ghost, LayoutDashboard, LogOut, Moon, Network, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useApprovals, useDocuments, useMeta, useWorkspaceId, useWorkspaces } from "../lib/hooks";
 import { applyTheme, initialTheme, type Theme } from "../lib/theme";
@@ -38,6 +38,8 @@ export function Layout() {
   const navigate = useNavigate();
   const [agentOpen, setAgentOpen] = useState(() => window.innerWidth >= 1280);
   const ws = workspaces?.find((w) => w.id === wsId);
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo({ top: 0 }), [pathname]);
   useEffect(() => {
     const open = () => setAgentOpen(true);
     window.addEventListener("pt:open-agent", open);
