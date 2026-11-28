@@ -25,3 +25,9 @@ services:
         value: offline
       - key: PAPERTRAIL_DB_POOL_SIZE
         value: "3"
+      - key: PAPERTRAIL_PUBLIC_BASE_URL # e.g. https://papertrail.onrender.com (email links, Gmail redirect, calendar feed)
+        sync: false
+      - key: PAPERTRAIL_GOOGLE_CLIENT_ID # optional: Gmail import (docs/OWNER_TODO.md)
+        sync: false
+      - key: PAPERTRAIL_GOOGLE_CLIENT_SECRET
+        sync: false

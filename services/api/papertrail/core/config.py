@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = SecretStr("")
     reminders_enabled: bool = True
 
+    # Gmail import (Google OAuth client, "Web application" type). Empty = the Connect Gmail button is hidden.
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    email_sync_max_messages: int = 40
+    email_sync_every_hours: int = 6
+
     # OCR (Azure AI Document Intelligence, keyless). Empty = scanned files are rejected with ocr_not_configured.
     docintel_endpoint: str = ""
     ocr_max_pages: int = 50

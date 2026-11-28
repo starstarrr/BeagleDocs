@@ -44,6 +44,27 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
       `PAPERTRAIL_EMAIL_BACKEND=smtp`, `PAPERTRAIL_SMTP_HOST`, `PAPERTRAIL_SMTP_PORT=587`, `PAPERTRAIL_SMTP_USERNAME`,
       `PAPERTRAIL_SMTP_PASSWORD`, `PAPERTRAIL_EMAIL_FROM="PaperTrail <no-reply@your-domain>"`, and
       `PAPERTRAIL_PUBLIC_BASE_URL=https://<your site>` so links in emails point at the live site.
+- [ ] **Gmail import (optional, about 10 minutes, free).** Without it the "Connect Gmail" button says it is not set
+      up; everything else works. In [Google Cloud Console](https://console.cloud.google.com/):
+  1. Top bar → project picker → **New project** → name `PaperTrail` → Create, then select it.
+  2. **APIs & Services → Library** → search **Gmail API** → **Enable**.
+  3. **APIs & Services → OAuth consent screen** (now called **Google Auth Platform**) → Get started → app name
+     `PaperTrail`, your email as support and developer contact → Audience **External** → Create.
+  4. **Audience** → keep **Testing** → **Test users → Add users** → your own Gmail address (up to 100 testers
+     while in Testing; publishing for everyone needs Google's verification of the restricted Gmail scope).
+  5. **Data access → Add or remove scopes** → tick `.../auth/gmail.readonly` → Update → Save.
+  6. **Clients → Create client** → type **Web application** → **Authorized redirect URIs** → add
+     `http://localhost:5173/api/connections/google/callback` (local) and, once deployed,
+     `https://<your site>/api/connections/google/callback` → Create. Copy the **Client ID** and **Client secret**.
+  7. Put them in `.env` at the repo root (never in chat or git):
+     `PAPERTRAIL_GOOGLE_CLIENT_ID=...` and `PAPERTRAIL_GOOGLE_CLIENT_SECRET=...`, and on the host the same two plus
+     `PAPERTRAIL_PUBLIC_BASE_URL=https://<your site>` (it must match the redirect URI exactly).
+  8. Restart the API, open Settings → **Connect Gmail**. Google warns "Google hasn't verified this app"
+     while in Testing: click **Continue** (it is your own app).
+  - Keep `PAPERTRAIL_SECRET_KEY` stable: Gmail tokens are encrypted with a key derived from it, so changing it
+    makes every connection ask to reconnect (nothing else breaks).
+- [ ] **Calendar subscription:** nothing to set up beyond `PAPERTRAIL_PUBLIC_BASE_URL`. Google Calendar can only
+      subscribe to a public URL, so it works on the deployed site, not on localhost.
 - [ ] **GitHub settings** (for CI/CD):
   - Settings → Environments → `production` → required reviewer = you (deploys wait for your click).
   - Variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`,

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Download, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { CalendarFeed, ConnectedEmail } from "../components/Integrations";
 import { PageHeader } from "../components/ui";
 import { api, del, patch, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -23,6 +24,8 @@ export function Settings() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageHeader title="Settings" subtitle={ws ? `${ws.name} · ${ws.pack} workspace · you are ${ws.role}` : undefined} />
+      {ws && <ConnectedEmail ws={ws} />}
+      {ws && <CalendarFeed ws={ws} />}
       <Reminders />
       {ws && <Sharing ws={ws} />}
       <NewWorkspace />
