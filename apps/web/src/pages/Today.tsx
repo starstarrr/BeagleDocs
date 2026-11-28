@@ -96,7 +96,7 @@ function MorningBriefing({ wsId }: { wsId: string }) {
           <p className="mt-1 text-sm text-ink-soft">{data.sections.due_this_week.length} item(s) due this week, none need starting today.</p>
         )}
       </div>
-      <button className="btn btn-ghost text-xs" onClick={async () => { await navigator.clipboard.writeText(data.text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+      <button className="btn btn-ghost hidden text-xs sm:inline-flex" onClick={async () => { await navigator.clipboard.writeText(data.text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
         <Copy size={12} /> {copied ? "Copied" : "Copy as text"}
       </button>
     </section>

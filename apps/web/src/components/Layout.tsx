@@ -89,10 +89,10 @@ export function Layout() {
         <header className="flex items-center justify-between border-b border-line px-4 py-2 md:justify-end">
           <span className="font-display text-lg md:hidden">PaperTrail</span>
           <div className="flex items-center gap-1">
-            {user?.is_demo && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">Demo workspace · resets in 24h</span>}
+            {user?.is_demo && <span className="hidden rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent sm:inline">Demo workspace · resets in 24h</span>}
             <ThemeToggle />
             <button className="btn btn-outline" onClick={() => setAgentOpen((o) => !o)}>
-              <Bot size={16} /> Ask PaperTrail
+              <Bot size={16} /> <span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask PaperTrail</span>
             </button>
           </div>
         </header>

@@ -10,6 +10,9 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
       two custom agents, six hooks and MCP config. Most other code was written with Claude Code. Over the next days,
       do substantial work **in Kiro** (IDE spec → tasks, hooks firing, MCP) and keep logs/screenshots.
       `docs/KIRO_USAGE.md` lists what to capture.
+- [ ] **Implement `.kiro/specs/ocr-intake` in the Kiro IDE** (ready to go: requirements, design and tasks are
+      written; open the spec and run the tasks). It is real IDE spec usage for the write-up and adds Azure AI
+      Document Intelligence to your resume. Keep screenshots of the spec view and the hooks firing.
 - [ ] **Request the 4,000 free Kiro credits** (Credit Request Form on the Devpost page) **before Dec 1, 12:00 PM PT**.
 - [ ] **Register on Devpost** (kiroween.devpost.com). Category: **Frankenstein**; also tick **Best Student
       Project** (needs LinkedIn, student email, year, degree, school).
