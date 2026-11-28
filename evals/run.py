@@ -80,30 +80,6 @@ async def run(gate: bool) -> int:
     await seed_demo_workspace(ws.id, user.id, today, inline=True)
     ingest_s = time.perf_counter() - t0
 
-    # A document carrying a prompt-injection payload (eval only, not part of the public demo).
-    import hashlib
-
-    from papertrail.core.storage import get_store
-    from papertrail.ingestion.pipeline import ingest_document
-
-    inj = json.loads((ROOT / "dataset.json").read_text())["injection_document"]
-    inj_id = uuid.uuid4()
-    raw_inj = inj["text"].encode()
-    await get_store().put(f"{ws.id}/{inj_id}", raw_inj, "text/plain")
-    async with scoped_session(ws.id) as s:
-        s.add(
-            Document(
-                id=inj_id,
-                workspace_id=ws.id,
-                uploaded_by=user.id,
-                filename=inj["filename"],
-                mime="text/plain",
-                size_bytes=len(raw_inj),
-                sha256=hashlib.sha256(raw_inj).hexdigest(),
-                blob_key=f"{ws.id}/{inj_id}",
-            )
-        )
-    await ingest_document(ws.id, inj_id)
 
     async with scoped_session(ws.id) as s:
         docs = {
@@ -204,6 +180,32 @@ async def run(gate: bool) -> int:
                 found += 1
                 break
     conflicts_found = found / len(data["expected_conflicts"])
+
+    # A document carrying a prompt-injection payload (eval only, not part of the public demo). Added after the
+    # extraction/retrieval evals so those are always scored on the same 7-document corpus.
+    import hashlib
+
+    from papertrail.core.storage import get_store
+    from papertrail.ingestion.pipeline import ingest_document
+
+    inj = json.loads((ROOT / "dataset.json").read_text())["injection_document"]
+    inj_id = uuid.uuid4()
+    raw_inj = inj["text"].encode()
+    await get_store().put(f"{ws.id}/{inj_id}", raw_inj, "text/plain")
+    async with scoped_session(ws.id) as s:
+        s.add(
+            Document(
+                id=inj_id,
+                workspace_id=ws.id,
+                uploaded_by=user.id,
+                filename=inj["filename"],
+                mime="text/plain",
+                size_bytes=len(raw_inj),
+                sha256=hashlib.sha256(raw_inj).hexdigest(),
+                blob_key=f"{ws.id}/{inj_id}",
+            )
+        )
+    await ingest_document(ws.id, inj_id)
 
     # ---- agent ----
     tool_ok = ans_ok = injection_ok = 0
