@@ -64,7 +64,7 @@ jobs:
       HYPOTHESIS_EXAMPLES: "500"
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
       - name: Install (builds the ptcore extension)
