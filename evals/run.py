@@ -59,6 +59,8 @@ def _match(
 
 
 async def run(gate: bool) -> int:
+    from sqlalchemy import select
+
     from papertrail.agent.loop import run_agent
     from papertrail.api.auth import create_user_with_workspace
     from papertrail.db.models import Document, Obligation
@@ -68,7 +70,6 @@ async def run(gate: bool) -> int:
     from papertrail.llm.gateway import get_gateway
     from papertrail.planner.service import build_plan
     from papertrail.retrieval import service as retrieval
-    from sqlalchemy import select
 
     data = json.loads((ROOT / "dataset.json").read_text())
     today = datetime.now(UTC).date()
@@ -90,8 +91,18 @@ async def run(gate: bool) -> int:
     raw_inj = inj["text"].encode()
     await get_store().put(f"{ws.id}/{inj_id}", raw_inj, "text/plain")
     async with scoped_session(ws.id) as s:
-        s.add(Document(id=inj_id, workspace_id=ws.id, uploaded_by=user.id, filename=inj["filename"], mime="text/plain",
-                       size_bytes=len(raw_inj), sha256=hashlib.sha256(raw_inj).hexdigest(), blob_key=f"{ws.id}/{inj_id}"))
+        s.add(
+            Document(
+                id=inj_id,
+                workspace_id=ws.id,
+                uploaded_by=user.id,
+                filename=inj["filename"],
+                mime="text/plain",
+                size_bytes=len(raw_inj),
+                sha256=hashlib.sha256(raw_inj).hexdigest(),
+                blob_key=f"{ws.id}/{inj_id}",
+            )
+        )
     await ingest_document(ws.id, inj_id)
 
     async with scoped_session(ws.id) as s:

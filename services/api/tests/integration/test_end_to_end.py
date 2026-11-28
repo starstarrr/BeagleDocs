@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+
 from papertrail.demo import rendered_fixtures
 
 pytestmark = pytest.mark.integration
@@ -126,9 +127,10 @@ async def test_tenant_isolation(client: Any) -> None:
     assert (await client.get(f"/api/workspaces/{ws_a}/plan")).status_code == 404
     assert (await client.get(f"/api/workspaces/{ws_b}/plan")).status_code == 200
     # Database layer: even a query that forgets the WHERE clause only sees the bound workspace (RLS)
+    from sqlalchemy import select
+
     from papertrail.db.models import Obligation
     from papertrail.db.session import global_session, scoped_session
-    from sqlalchemy import select
 
     async with scoped_session(uuid.UUID(ws_b)) as s:
         titles = (await s.execute(select(Obligation.title))).scalars().all()

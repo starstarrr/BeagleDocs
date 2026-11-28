@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+
 from papertrail.temporal import (
     deadline_strength,
     find_dates,

@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 
 from alembic import context
+from sqlalchemy.engine import Connection
+
 from papertrail.db.models import Base
 from papertrail.db.session import dispose, get_engine
-from sqlalchemy.engine import Connection
 
 target_metadata = Base.metadata
 

@@ -14,6 +14,7 @@ from datetime import date, timedelta
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+
 from papertrail.temporal import find_dates, from_day, to_day
 
 # ---------------------------------------------------------------------------

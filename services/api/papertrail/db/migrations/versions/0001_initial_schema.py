@@ -12,8 +12,9 @@ from collections.abc import Sequence
 import pgvector.sqlalchemy
 import sqlalchemy as sa
 from alembic import op
-from papertrail.db.models import TENANT_TABLES
 from sqlalchemy.dialects import postgresql
+
+from papertrail.db.models import TENANT_TABLES
 
 revision: str = "0001"
 down_revision: str | None = None

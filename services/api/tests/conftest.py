@@ -101,6 +101,7 @@ def database_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 @pytest.fixture
 async def client(database_url: str) -> AsyncIterator[object]:
     import httpx
+
     from papertrail.db import session as db_session
     from papertrail.llm import gateway
     from papertrail.main import create_app

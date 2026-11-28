@@ -33,6 +33,9 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PTH"]
 ignore = ["S101", "RUF001", "RUF002", "RUF003", "E501", "B008", "SIM105", "RUF012"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["papertrail", "ptcore", "evals"]
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S", "PTH"]
 "evals/**" = ["S", "PTH", "B023"]
