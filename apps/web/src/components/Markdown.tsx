@@ -6,7 +6,7 @@ function inline(text: string): ReactNode[] {
   return parts.map((p, i) => {
     if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={i}>{p.slice(2, -2)}</strong>;
     if (/^_[^_]+_$/.test(p)) return <em key={i}>{p.slice(1, -1)}</em>;
-    if (/^\[S\d+\]$/.test(p)) return <sup key={i} className="mx-0.5 rounded bg-accent-soft px-1 text-[10px] font-semibold text-accent">{p.slice(1, -1)}</sup>;
+    if (/^\[S\d+\]$/.test(p)) return <sup key={i} className="mono mx-0.5 rounded bg-accent-soft px-1 text-xs font-medium text-accent">{p.slice(1, -1)}</sup>;
     return <Fragment key={i}>{p}</Fragment>;
   });
 }

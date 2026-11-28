@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Ghost } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Logo } from "../components/Layout";
 import { api, post } from "../lib/api";
 import type { Workspace } from "../lib/types";
 
@@ -33,18 +33,18 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="flex min-h-full items-center justify-center px-4">
-      <div className="fog" aria-hidden />
-      <form onSubmit={submit} className="card relative z-[1] w-full max-w-sm space-y-4 p-6">
-        <div className="flex items-center gap-2 font-display text-2xl"><Ghost className="text-accent" /> {mode === "login" ? "Welcome back" : "Create your account"}</div>
+      <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8">
+        <Logo />
+        <h1 className="text-[28px] leading-tight">{mode === "login" ? "Sign in to PaperTrail" : "Create your PaperTrail account"}</h1>
         {mode === "register" && (
-          <label className="block text-sm">Name
+          <label className="block text-sm font-medium">Name
             <input className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" />
           </label>
         )}
-        <label className="block text-sm">Email
+        <label className="block text-sm font-medium">Email
           <input className="input mt-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
         </label>
-        <label className="block text-sm">Password
+        <label className="block text-sm font-medium">Password
           <input className="input mt-1" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
             minLength={mode === "register" ? 10 : 1} autoComplete={mode === "login" ? "current-password" : "new-password"} />
           {mode === "register" && <span className="mt-1 block text-xs text-ink-faint">At least 10 characters.</span>}

@@ -53,7 +53,7 @@ function Sharing({ ws }: { ws: Workspace }) {
 
   return (
     <section className="card space-y-4 p-5" aria-label="Sharing">
-      <h2 className="flex items-center gap-2 font-display text-xl"><Users size={18} className="text-accent" /> Sharing</h2>
+      <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><Users size={18} className="text-accent" /> Sharing</h2>
       <p className="text-sm text-ink-soft">Editors can upload documents and approve actions. Viewers can read and ask the agent, but the agent cannot act for them.</p>
       <ul className="divide-y divide-line">
         {members?.map((m) => (
@@ -104,7 +104,7 @@ function NewWorkspace() {
   }
   return (
     <section className="card space-y-4 p-5" aria-label="New workspace">
-      <h2 className="flex items-center gap-2 font-display text-xl"><Plus size={18} className="text-accent" /> New workspace</h2>
+      <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><Plus size={18} className="text-accent" /> New workspace</h2>
       <p className="text-sm text-ink-soft">One engine, separate spaces. Documents never cross workspaces.</p>
       <form onSubmit={create} className="space-y-3">
         <input className="input" required maxLength={120} placeholder="e.g. Apartment & bills" value={name} onChange={(e) => setName(e.target.value)} aria-label="Workspace name" />
@@ -143,7 +143,7 @@ function Account({ ws, canDeleteWorkspace }: { ws?: Workspace; canDeleteWorkspac
   }
   return (
     <section className="card space-y-4 p-5" aria-label="Your data">
-      <h2 className="font-display text-xl">Your data</h2>
+      <h2 className="text-[22px] font-medium tracking-tight">Your data</h2>
       <a className="btn btn-outline" href="/api/account/export"><Download size={16} /> Export everything (JSON)</a>
       {ws?.role === "owner" && canDeleteWorkspace && (
         <div>

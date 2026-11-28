@@ -31,20 +31,20 @@ export function Timeline() {
         <div className="relative" style={{ width: span * DAY_PX + 260, minHeight: dated.length * 40 + 40 }}>
           <div className="absolute left-[260px] top-0 h-6 w-full">
             {weeks.map((w) => (
-              <div key={w} className="absolute top-0 text-[11px] text-ink-faint" style={{ left: (w - start) * DAY_PX }}>
+              <div key={w} className="absolute top-0 text-xs text-ink-faint" style={{ left: (w - start) * DAY_PX }}>
                 {fmtDate(addDays(plan.today, w))}
               </div>
             ))}
           </div>
           <div className="absolute bottom-0 top-6 w-px bg-accent" style={{ left: 260 + (0 - start) * DAY_PX }} aria-hidden>
-            <span className="absolute -top-1 left-1 text-[10px] text-accent">today</span>
+            <span className="absolute -top-1 left-1 text-xs font-medium text-accent">Today</span>
           </div>
           {dated.map((o, i) => <Bar key={o.id} o={o} top={30 + i * 40} x={x} today={plan.today} critical={critical.has(o.id)} wsId={wsId} maxWidth={span * DAY_PX} />)}
         </div>
       </div>
       {undated.length > 0 && (
         <section className="space-y-2">
-          <h2 className="font-display text-xl">Requirements without their own date</h2>
+          <h2 className="text-[22px] font-medium tracking-tight">Requirements without their own date</h2>
           <p className="text-sm text-ink-soft">These inherit a deadline from what depends on them.</p>
           <ul className="grid gap-2 md:grid-cols-2">
             {undated.map((o) => (

@@ -14,7 +14,7 @@ import { Today } from "./pages/Today";
 
 function Home() {
   const { user, loading } = useAuth();
-  const { data: workspaces } = useWorkspaces();
+  const { data: workspaces } = useWorkspaces(!!user);
   if (loading) return <div className="p-8"><Spinner /></div>;
   if (!user) return <Landing />;
   if (!workspaces) return <div className="p-8"><Spinner /></div>;

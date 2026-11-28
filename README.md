@@ -9,7 +9,9 @@ steps, drafts emails and prepares calendar entries, and anything that leaves Pap
 
 > Built for **Kiroween 2026** (category: Frankenstein). Live demo: _add URL after deploy_ · Video: _add YouTube link_
 
-![PaperTrail dashboard](docs/img/dashboard.jpg)
+![PaperTrail landing page](docs/img/landing.jpg)
+
+![PaperTrail Today view](docs/img/dashboard.jpg)
 
 ## Why it's different
 
@@ -30,7 +32,7 @@ email where the referee says she needs three weeks. The chain *send CV → 3-wee
 
 ```mermaid
 flowchart LR
-  UI[React + Vite UI<br/>Paper / Haunted themes] -->|same origin /api| API[FastAPI<br/>auth · workspaces · SSE agent]
+  UI[React + Vite UI<br/>light / dark themes] -->|same origin /api| API[FastAPI<br/>auth · workspaces · SSE agent]
   API --> Q[(Postgres job queue<br/>SKIP LOCKED)]
   Q --> W[Worker<br/>parse → chunk → embed → extract → verify → link]
   API --> DB[(PostgreSQL + pgvector<br/>row-level security)]
@@ -49,7 +51,7 @@ flowchart LR
 | Backend | **Python 3.12, FastAPI**, Pydantic v2, SQLAlchemy 2 (async), Alembic, Postgres job queue, OCR via **Azure AI Document Intelligence** |
 | AI | Provider-neutral gateway (**Azure OpenAI**, **Claude**, offline), strict JSON-schema outputs, tool-calling agent with critic, hybrid RAG, evidence contract, eval harness |
 | Data | **PostgreSQL + pgvector** (Prisma Postgres), **row-level security** per workspace |
-| Frontend | **React 19, TypeScript (strict), Vite, Tailwind v4**, TanStack Query, d3-force |
+| Frontend | **React 19, TypeScript (strict), Vite, Tailwind v4**, TanStack Query, d3-force; design system in [DESIGN.md](docs/DESIGN.md) (Geist, putty and teal, light and dark) |
 | Observability | Prometheus metrics, OpenTelemetry traces → Application Insights, JSON logs with request ids |
 | Cloud | **Azure Container Apps** (KEDA, scale to zero), Key Vault, Blob Storage, Application Insights (OpenTelemetry), **Terraform**; Render fallback |
 | Collaboration | Workspaces per pack (Student / Personal / Business), sharing with owner / editor / viewer roles, data export and account deletion |

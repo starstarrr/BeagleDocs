@@ -11,8 +11,8 @@ export function useWorkspaceId(): string {
 
 export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta"), staleTime: 60_000 });
 
-export const useWorkspaces = () =>
-  useQuery({ queryKey: ["workspaces"], queryFn: () => api<Workspace[]>("/workspaces") });
+export const useWorkspaces = (enabled = true) =>
+  useQuery({ queryKey: ["workspaces"], queryFn: () => api<Workspace[]>("/workspaces"), enabled });
 
 export function usePlan(wsId: string) {
   return useQuery({ queryKey: ["plan", wsId], queryFn: () => api<Plan>(`/workspaces/${wsId}/plan`), enabled: !!wsId });

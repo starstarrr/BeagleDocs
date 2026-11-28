@@ -255,9 +255,12 @@ def extract(text: str, anchor: date) -> Extraction:
                 else "organization"
             )
             entities.setdefault((ekind, name.lower()), ExtractedEntity(name=name, kind=ekind))
-    first = sents[0].text if sents else ""
+    first = re.sub(r"^[#>*\-\s]+", "", sents[0].text).strip() if sents else ""
     summary = (first[:200] + ("…" if len(first) > 200 else "")) if first else ""
+    if summary and summary[-1] not in ".!?…":
+        summary += "."
     dated = sum(1 for it in items if it.due_text)
     if items:
-        summary += f" PaperTrail found {len(items)} obligation(s), {dated} with a date."
+        noun = "obligation" if len(items) == 1 else "obligations"
+        summary += f" {len(items)} {noun} found, {dated} with a date."
     return Extraction(items=items, entities=list(entities.values()), summary=summary.strip())

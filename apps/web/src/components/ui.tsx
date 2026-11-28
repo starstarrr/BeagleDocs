@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Ghost } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileSearch } from "lucide-react";
 import type { ReactNode } from "react";
 import { RISK_LABEL } from "../lib/format";
 import type { Kind, Risk } from "../lib/types";
@@ -14,7 +14,7 @@ export function RiskBadge({ risk }: { risk: Risk }) {
   };
   const Icon = risk === "high" || risk === "overdue" ? AlertTriangle : risk === "medium" ? Clock : CheckCircle2;
   return (
-    <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", styles[risk])}>
+    <span className={clsx("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium", styles[risk])}>
       <Icon size={12} aria-hidden /> {RISK_LABEL[risk]}
     </span>
   );
@@ -27,8 +27,8 @@ const KIND_LABEL: Record<Kind, string> = {
 
 export function KindTag({ kind }: { kind: Kind }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-ink-faint">
-      <CalendarClock size={11} aria-hidden /> {KIND_LABEL[kind]}
+    <span className="inline-flex items-center rounded-md border border-line px-2 py-0.5 text-xs font-medium text-ink-faint">
+      {KIND_LABEL[kind]}
     </span>
   );
 }
@@ -36,8 +36,8 @@ export function KindTag({ kind }: { kind: Kind }) {
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <Ghost className="ghost-float text-accent" size={36} aria-hidden />
-      <h3 className="font-display text-lg">{title}</h3>
+      <FileSearch className="text-ink-faint" size={32} strokeWidth={1.5} aria-hidden />
+      <h3 className="text-xl">{title}</h3>
       {children && <div className="max-w-md text-sm text-ink-soft">{children}</div>}
     </div>
   );
@@ -56,8 +56,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-3xl tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>}
+        <h1 className="text-[32px] leading-tight md:text-[40px]">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-[62ch] text-base text-ink-faint">{subtitle}</p>}
       </div>
       {actions}
     </header>

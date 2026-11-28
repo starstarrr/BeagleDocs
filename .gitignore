@@ -51,3 +51,8 @@ graphify-out/cache/
 terraform.tfvars
 evals/reports/_blobs/
 storage/
+
+# design-skill tooling (third-party skill files and its Chrome profiles stay local)
+.agents/
+apps/web/.taste-skill/chrome-*/
+apps/web/.taste-skill/check.txt

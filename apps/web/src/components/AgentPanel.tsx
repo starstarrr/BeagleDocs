@@ -91,7 +91,7 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {!!approvals?.length && (
           <section aria-label="Waiting for your approval" className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Waiting for your approval</h3>
+            <h3 className="label">Waiting for your approval</h3>
             {approvals.map((a) => <ApprovalCard key={a.id} approval={a} />)}
           </section>
         )}
@@ -102,7 +102,7 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
               waits for your approval.
             </p>
             {starterQuestions.map((q) => (
-              <button key={q} className="btn btn-outline w-full justify-start text-left" onClick={() => void ask(q)}>
+              <button key={q} className="btn btn-outline h-auto w-full justify-start whitespace-normal py-3 text-left leading-snug" onClick={() => void ask(q)}>
                 {q}
               </button>
             ))}
@@ -160,7 +160,7 @@ function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
               ))}
             </div>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-ink-faint">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-faint">
             {turn.verify && (turn.verify.ok
               ? <span className="inline-flex items-center gap-1 text-ok"><ShieldCheck size={12} /> Citations and dates verified</span>
               : <span className="inline-flex items-center gap-1 text-warn" title={turn.verify.issues}><ShieldAlert size={12} /> Some details could not be verified</span>)}

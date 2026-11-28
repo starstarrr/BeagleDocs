@@ -144,14 +144,14 @@ export function DocumentView() {
       <button className="btn btn-ghost px-2" onClick={() => navigate(`/w/${wsId}/documents`)}><ArrowLeft size={16} /> Documents</button>
       <PageHeader title={doc.filename} subtitle={doc.summary} />
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <article className="card max-h-[75vh] overflow-y-auto whitespace-pre-wrap p-6 font-serif text-[15px] leading-7" aria-label="Document text">
+        <article className="card max-h-[75vh] overflow-y-auto whitespace-pre-wrap p-8 text-base leading-7 text-ink-soft" aria-label="Document text">
           {segments.map((s, i) => s.h ? (
             <mark key={i} id={`ev-${s.h.start}`} className={clsx("evidence", active === s.h.start && "active")} title={s.h.title}
               onClick={() => setActive(s.h!.start)}>{s.text}</mark>
           ) : <span key={i}>{s.text}</span>)}
         </article>
         <aside className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Found in this document</h2>
+          <h2 className="label">Found in this document</h2>
           {doc.highlights.length === 0 && <p className="text-sm text-ink-soft">No obligations found.</p>}
           {doc.highlights.map((h) => (
             <button key={h.obligation_id} onClick={() => setActive(h.start)}

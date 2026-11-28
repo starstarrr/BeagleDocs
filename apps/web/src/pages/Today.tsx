@@ -27,7 +27,7 @@ export function Today() {
         actions={<a className="btn btn-outline" href={`/api/workspaces/${wsId}/calendar.ics`}><Download size={16} /> Export calendar</a>}
       />
       {processing > 0 && (
-        <div className="card flex items-center gap-3 p-3 text-sm"><span className="processing h-2 w-2 rounded-full bg-accent" /> Reading {processing} document(s)… new deadlines will appear here.</div>
+        <div className="card flex items-center gap-3 px-5 py-4 text-base"><span className="processing h-2 w-2 rounded-full bg-accent" /> Reading {processing} document(s)… new deadlines will appear here.</div>
       )}
       <MorningBriefing wsId={wsId} />
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Summary">
@@ -39,11 +39,11 @@ export function Today() {
 
       {plan.conflicts.length > 0 && (
         <section className="space-y-3" aria-label="Conflicts">
-          <h2 className="flex items-center gap-2 font-display text-xl"><AlertOctagon size={18} className="text-danger" /> Conflicts to fix now</h2>
+          <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><AlertOctagon size={18} className="text-danger" /> Conflicts to fix now</h2>
           {plan.conflicts.map((c, i) => (
             <div key={i} className={clsx("card border-l-4 p-4", c.severity === "high" ? "border-l-danger" : "border-l-warn")}>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="max-w-3xl text-sm">{c.message}</p>
+                <p className="max-w-3xl text-base text-ink-soft">{c.message}</p>
                 <button className="btn btn-outline py-1 text-xs" onClick={() => askAgent(`How can I fix this conflict? ${c.message}`)}>
                   <Bot size={12} /> Ask how to fix
                 </button>
@@ -66,7 +66,7 @@ export function Today() {
       )}
 
       <section aria-label="Focus" className="space-y-3">
-        <h2 className="flex items-center gap-2 font-display text-xl"><Flame size={18} className="text-accent" /> What to work on</h2>
+        <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><Flame size={18} className="text-accent" /> What to work on</h2>
         {focus.length === 0 ? (
           plan.obligations.length === 0
             ? <Empty title="No paperwork yet">Upload a scholarship guide, offer letter or bill on the <Link className="text-accent" to="../documents">Documents</Link> page and PaperTrail will find the deadlines.</Empty>
@@ -89,11 +89,11 @@ function MorningBriefing({ wsId }: { wsId: string }) {
     <section className="card flex flex-wrap items-start gap-4 p-4" aria-label="Morning briefing">
       <Sunrise className="mt-0.5 shrink-0 text-accent" size={20} aria-hidden />
       <div className="min-w-0 flex-1">
-        <div className="font-display text-lg">{data.headline}</div>
+        <div className="text-[20px] font-medium tracking-tight">{data.headline}</div>
         {urgent.length > 0 ? (
-          <p className="mt-1 text-sm text-ink-soft">Start today: {urgent.slice(0, 3).map((i) => i.title).join(" · ")}{urgent.length > 3 ? ` · +${urgent.length - 3} more` : ""}</p>
+          <p className="mt-1 text-base text-ink-soft">Start today: {urgent.slice(0, 3).map((i) => i.title).join(" · ")}{urgent.length > 3 ? ` · +${urgent.length - 3} more` : ""}</p>
         ) : (
-          <p className="mt-1 text-sm text-ink-soft">{data.sections.due_this_week.length} item(s) due this week, none need starting today.</p>
+          <p className="mt-1 text-base text-ink-soft">{data.sections.due_this_week.length} item(s) due this week, none need starting today.</p>
         )}
       </div>
       <button className="btn btn-ghost hidden text-xs sm:inline-flex" onClick={async () => { await navigator.clipboard.writeText(data.text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
@@ -112,8 +112,8 @@ function askAgent(question: string) {
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "danger" | "warn" }) {
   return (
     <div className="card p-4">
-      <div className={clsx("font-display text-3xl", tone === "danger" && "text-danger", tone === "warn" && "text-warn")}>{value}</div>
-      <div className="text-xs text-ink-soft">{label}</div>
+      <div className={clsx("mono text-[38px] leading-none tracking-tight max-sm:text-[28px]", tone === "danger" && "text-danger", tone === "warn" && "text-warn")}>{value}</div>
+      <div className="mt-2 text-xs text-ink-faint">{label}</div>
     </div>
   );
 }
@@ -133,8 +133,8 @@ export function ObligationRow({ o, today }: { o: Obligation; today: string }) {
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{o.title}</span>
-          {o.critical && <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent"><Route size={11} /> critical path</span>}
+          <span className="text-[17px] font-medium leading-snug">{o.title}</span>
+          {o.critical && <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent"><Route size={11} /> critical path</span>}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
           <KindTag kind={o.kind} />
