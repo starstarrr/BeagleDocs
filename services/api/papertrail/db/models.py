@@ -39,6 +39,7 @@ TENANT_TABLES = (
     "memory_facts",
     "email_connections",
     "imported_messages",
+    "translations",
 )
 
 
@@ -64,6 +65,7 @@ class User(TimestampMixin, Base):
     reminders_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     reminder_hour: Mapped[int] = mapped_column(Integer, default=8, server_default="8")
     last_reminder_on: Mapped[date | None] = mapped_column(Date)
+    language: Mapped[str] = mapped_column(String(8), default="en", server_default="en")  # "en" | "zh"
 
 
 class Workspace(TimestampMixin, Base):
@@ -339,3 +341,18 @@ class LlmUsage(TimestampMixin, Base):
     tokens_out: Mapped[int] = mapped_column(Integer, default=0)
     cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Translation(TimestampMixin, Base):
+    """Machine translations of document text, cached per workspace so the same passage is translated once and
+    deleted together with the workspace."""
+
+    __tablename__ = "translations"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    source_hash: Mapped[str] = mapped_column(String(64))
+    lang: Mapped[str] = mapped_column(String(8))
+    text: Mapped[str] = mapped_column(Text)
+    __table_args__ = (UniqueConstraint("workspace_id", "source_hash", "lang", name="uq_translation"),)

@@ -24,6 +24,7 @@ class CurrentUser:
     email: str
     display_name: str
     is_demo: bool
+    language: str = "en"
 
 
 async def current_user(
@@ -40,7 +41,7 @@ async def current_user(
         user = await s.get(User, user_id)
     if user is None:
         raise Unauthorized("Account no longer exists")
-    return CurrentUser(user.id, user.email, user.display_name, user.is_demo)
+    return CurrentUser(user.id, user.email, user.display_name, user.is_demo, user.language)
 
 
 @dataclass(frozen=True)

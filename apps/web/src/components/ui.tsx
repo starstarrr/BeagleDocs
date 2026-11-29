@@ -1,7 +1,8 @@
 import clsx from "clsx";
 import { AlertTriangle, CheckCircle2, Clock, FileSearch } from "lucide-react";
 import type { ReactNode } from "react";
-import { RISK_LABEL } from "../lib/format";
+import { riskLabel } from "../lib/format";
+import { t } from "../lib/i18n";
 import type { Kind, Risk } from "../lib/types";
 
 export function RiskBadge({ risk }: { risk: Risk }) {
@@ -15,7 +16,7 @@ export function RiskBadge({ risk }: { risk: Risk }) {
   const Icon = risk === "high" || risk === "overdue" ? AlertTriangle : risk === "medium" ? Clock : CheckCircle2;
   return (
     <span className={clsx("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium", styles[risk])}>
-      <Icon size={12} aria-hidden /> {RISK_LABEL[risk]}
+      <Icon size={12} aria-hidden /> {riskLabel(risk)}
     </span>
   );
 }
@@ -28,7 +29,7 @@ const KIND_LABEL: Record<Kind, string> = {
 export function KindTag({ kind }: { kind: Kind }) {
   return (
     <span className="inline-flex items-center rounded-md border border-line px-2 py-0.5 text-xs font-medium text-ink-faint">
-      {KIND_LABEL[kind]}
+      {t(KIND_LABEL[kind])}
     </span>
   );
 }
@@ -43,11 +44,11 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-export function Spinner({ label = "Loading" }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-2 text-sm text-ink-soft">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-      {label}…
+      {label ?? t("Loading")}…
     </div>
   );
 }

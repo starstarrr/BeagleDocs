@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { post, streamAgent } from "../lib/api";
 import { useApprovals, useWorkspaceId } from "../lib/hooks";
+import { t } from "../lib/i18n";
 import type { AgentEvent, Approval, Citation } from "../lib/types";
 import { Markdown } from "./Markdown";
 
@@ -68,7 +69,7 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
         bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
       });
     } catch (err) {
-      update((t) => ({ ...t, error: err instanceof Error ? err.message : "Request failed", done: true }));
+      update((x) => ({ ...x, error: err instanceof Error ? err.message : t("Request failed"), done: true }));
     } finally {
       setBusy(false);
       qc.invalidateQueries({ queryKey: ["facts", wsId] });
@@ -90,32 +91,31 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {!!approvals?.length && (
-          <section aria-label="Waiting for your approval" className="space-y-2">
-            <h3 className="label">Waiting for your approval</h3>
+          <section aria-label={t("Waiting for your approval")} className="space-y-2">
+            <h3 className="label">{t("Waiting for your approval")}</h3>
             {approvals.map((a) => <ApprovalCard key={a.id} approval={a} />)}
           </section>
         )}
         {turns.length === 0 && (
           <div className="space-y-3">
             <p className="text-sm text-ink-soft">
-              I read your documents, plan around their deadlines and prepare next steps. Anything that leaves PaperTrail
-              waits for your approval.
+              {t("I read your documents, plan around their deadlines and prepare next steps. Anything that leaves PaperTrail waits for your approval.")}
             </p>
             {starterQuestions.map((q) => (
-              <button key={q} className="btn btn-outline h-auto w-full justify-start whitespace-normal py-3 text-left leading-snug" onClick={() => void ask(q)}>
-                {q}
+              <button key={q} className="btn btn-outline h-auto w-full justify-start whitespace-normal py-3 text-left leading-snug" onClick={() => void ask(t(q))}>
+                {t(q)}
               </button>
             ))}
           </div>
         )}
-        {turns.map((t, i) => <TurnView key={i} turn={t} wsId={wsId} />)}
+        {turns.map((x, i) => <TurnView key={i} turn={x} wsId={wsId} />)}
         <div ref={bottom} />
       </div>
       <form onSubmit={onSubmit} className="flex gap-2 border-t border-line p-3">
-        <label htmlFor="ask" className="sr-only">Ask PaperTrail</label>
-        <input id="ask" className="input" placeholder="Ask about your deadlines…" value={input} maxLength={2000}
+        <label htmlFor="ask" className="sr-only">{t("Ask PaperTrail")}</label>
+        <input id="ask" className="input" placeholder={t("Ask about your deadlines…")} value={input} maxLength={2000}
           onChange={(e) => setInput(e.target.value)} disabled={busy} />
-        <button className="btn btn-primary" disabled={busy || !input.trim()} aria-label="Send"><Send size={16} /></button>
+        <button className="btn btn-primary" disabled={busy || !input.trim()} aria-label={t("Send")}><Send size={16} /></button>
       </form>
     </div>
   );
@@ -128,7 +128,7 @@ function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
       <div className="ml-8 rounded-xl bg-accent-soft px-3 py-2 text-sm">{turn.question}</div>
       <div className="rounded-xl border border-line bg-sunk/40 p-2 text-xs">
         <button className="flex w-full items-center gap-1 text-ink-faint" onClick={() => setShowTrace((s) => !s)}>
-          <Wrench size={12} /> {turn.steps.length} step(s){turn.ms ? ` · ${(turn.ms / 1000).toFixed(1)}s` : ""}
+          <Wrench size={12} /> {t("{n} step(s)", { n: turn.steps.length })}{turn.ms ? ` · ${(turn.ms / 1000).toFixed(1)}s` : ""}
           <ChevronDown size={12} className={clsx("ml-auto transition", showTrace && "rotate-180")} />
         </button>
         {showTrace && (
@@ -137,13 +137,13 @@ function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
               <li key={i} className="flex items-start gap-2">
                 <Search size={12} className={clsx("mt-0.5 shrink-0", s.summary ? "text-ok" : "animate-pulse text-accent")} />
                 <span>
-                  <b className="font-medium text-ink-soft">{TOOL_LABEL[s.tool] ?? s.tool}</b>
-                  {s.effect === "act" && <span className="ml-1 rounded bg-warn-soft px-1 text-warn">needs approval</span>}
+                  <b className="font-medium text-ink-soft">{TOOL_LABEL[s.tool] ? t(TOOL_LABEL[s.tool]!) : s.tool}</b>
+                  {s.effect === "act" && <span className="ml-1 rounded bg-warn-soft px-1 text-warn">{t("needs approval")}</span>}
                   {s.summary && <span className="text-ink-faint"> — {s.summary}{s.ms !== undefined ? ` (${s.ms} ms)` : ""}</span>}
                 </span>
               </li>
             ))}
-            {!turn.done && <li className="animate-pulse text-ink-faint">Thinking…</li>}
+            {!turn.done && <li className="animate-pulse text-ink-faint">{t("Thinking…")}</li>}
           </ol>
         )}
       </div>
@@ -162,9 +162,9 @@ function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-faint">
             {turn.verify && (turn.verify.ok
-              ? <span className="inline-flex items-center gap-1 text-ok"><ShieldCheck size={12} /> Citations and dates verified</span>
-              : <span className="inline-flex items-center gap-1 text-warn" title={turn.verify.issues}><ShieldAlert size={12} /> Some details could not be verified</span>)}
-            {turn.degraded && <span>· answered in offline mode</span>}
+              ? <span className="inline-flex items-center gap-1 text-ok"><ShieldCheck size={12} /> {t("Citations and dates verified")}</span>
+              : <span className="inline-flex items-center gap-1 text-warn" title={turn.verify.issues}><ShieldAlert size={12} /> {t("Some details could not be verified")}</span>)}
+            {turn.degraded && <span>· {t("answered in offline mode")}</span>}
           </div>
         </div>
       )}
@@ -208,15 +208,15 @@ function ApprovalCard({ approval }: { approval: Approval }) {
       </div>
       {approval.action === "send_email" && (
         <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-sunk p-2 font-sans text-xs text-ink-soft">
-          To: {p.to}{"\n"}Subject: {p.subject}{"\n\n"}{p.body}
+          {t("To:")} {p.to}{"\n"}{t("Subject:")} {p.subject}{"\n\n"}{p.body}
         </pre>
       )}
       {result ? (
-        <p className="mt-2 text-xs text-ok">{result.status === "executed" ? "Done." : "Dismissed."}</p>
+        <p className="mt-2 text-xs text-ok">{result.status === "executed" ? t("Done.") : t("Dismissed.")}</p>
       ) : (
         <div className="mt-2 flex gap-2">
-          <button className="btn btn-primary py-1 text-xs" disabled={busy} onClick={() => void decide("approve")}><Check size={12} /> Approve</button>
-          <button className="btn btn-ghost py-1 text-xs" disabled={busy} onClick={() => void decide("reject")}><X size={12} /> Dismiss</button>
+          <button className="btn btn-primary py-1 text-xs" disabled={busy} onClick={() => void decide("approve")}><Check size={12} /> {t("Approve")}</button>
+          <button className="btn btn-ghost py-1 text-xs" disabled={busy} onClick={() => void decide("reject")}><X size={12} /> {t("Dismiss")}</button>
         </div>
       )}
     </div>

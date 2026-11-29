@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useApprovals, useDocuments, useMeta, useWorkspaceId, useWorkspaces } from "../lib/hooks";
+import { LanguageToggle, t } from "../lib/i18n";
 import { applyTheme, initialTheme, type Theme } from "../lib/theme";
 import { AgentPanel } from "./AgentPanel";
 
@@ -32,9 +33,9 @@ export function ThemeToggle() {
   }, [theme]);
   const next = theme === "dark" ? "light" : "dark";
   return (
-    <button className="btn btn-ghost" onClick={() => setTheme(next)} aria-label={`Switch to ${next} theme`}>
+    <button className="btn btn-ghost" onClick={() => setTheme(next)} aria-label={next === "dark" ? t("Switch to dark theme") : t("Switch to light theme")}>
       {theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
-      <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
+      <span className="hidden sm:inline">{theme === "dark" ? t("Light") : t("Dark")}</span>
     </button>
   );
 }
@@ -65,14 +66,14 @@ export function Layout() {
         <div className="mb-8 px-2"><Logo to={`/w/${wsId}/today`} /></div>
         {workspaces && workspaces.length > 1 ? (
           <label className="mb-5 block px-2">
-            <span className="label">Workspace</span>
+            <span className="label">{t("Workspace")}</span>
             <select className="input mt-1.5 text-sm" value={wsId} onChange={(e) => navigate(`/w/${e.target.value}/today`)}>
               {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </label>
         ) : (
           <div className="mb-5 px-2">
-            <div className="label">Workspace</div>
+            <div className="label">{t("Workspace")}</div>
             <div className="mt-0.5 truncate text-[15px] font-medium">{ws?.name}</div>
           </div>
         )}
@@ -83,22 +84,22 @@ export function Layout() {
                 "flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors",
                 isActive ? "bg-elev text-ink shadow-[inset_0_0_0_1px_var(--line)]" : "text-ink-soft hover:bg-sunk hover:text-ink",
               )}>
-              <Icon size={17} strokeWidth={1.75} aria-hidden /> {label}
+              <Icon size={17} strokeWidth={1.75} aria-hidden /> {t(label)}
             </NavLink>
           ))}
         </nav>
         <div className="mt-auto space-y-3">
           {meta && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-[12px] border border-line px-3 py-2.5 text-xs">
-              <dt className="text-ink-faint">Engine</dt>
+              <dt className="text-ink-faint">{t("Engine")}</dt>
               <dd className="mono text-ink-soft">{meta.engine === "cpp" ? "C++ ptcore" : "Python"}</dd>
-              <dt className="text-ink-faint">Model</dt>
+              <dt className="text-ink-faint">{t("Model")}</dt>
               <dd className="mono text-ink-soft">{meta.llm_provider}</dd>
             </dl>
           )}
           <div className="flex items-center justify-between px-1">
             <span className="truncate text-sm text-ink-soft">{user?.display_name}</span>
-            <button className="btn btn-ghost px-2" onClick={async () => { await signOut(); navigate("/"); }} aria-label="Sign out">
+            <button className="btn btn-ghost px-2" onClick={async () => { await signOut(); navigate("/"); }} aria-label={t("Sign out")}>
               <LogOut size={16} aria-hidden />
             </button>
           </div>
@@ -109,18 +110,19 @@ export function Layout() {
         <header className="sticky top-0 z-[9] flex h-16 items-center justify-between border-b border-line bg-bg px-4 md:justify-end md:px-8">
           <span className="md:hidden"><Logo to={`/w/${wsId}/today`} /></span>
           <div className="flex items-center gap-1.5">
-            {user?.is_demo && <span className="hidden rounded-full border border-line px-3 py-1 text-xs text-ink-faint sm:inline">Demo workspace, deleted after 24 hours</span>}
+            {user?.is_demo && <span className="hidden whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs text-ink-faint lg:inline">{t("Demo workspace, deleted after 24 hours")}</span>}
+            <LanguageToggle />
             <ThemeToggle />
             <button className="btn btn-outline" onClick={() => setAgentOpen((o) => !o)} aria-expanded={agentOpen}>
               <Bot size={16} aria-hidden />
-              <span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask the agent</span>
+              <span className="sm:hidden">{t("Ask")}</span><span className="hidden sm:inline">{t("Ask the agent")}</span>
               {!!approvals?.length && <span className="mono rounded-full bg-accent px-1.5 text-xs leading-5 text-accent-ink">{approvals.length}</span>}
             </button>
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-line px-2 py-1.5 md:hidden" aria-label="Main">
           {NAV.map(({ to, label }) => (
-            <NavLink key={to} to={to} className={({ isActive }) => clsx("flex min-h-10 items-center whitespace-nowrap rounded-[10px] px-3 text-sm font-medium", isActive ? "bg-elev text-ink" : "text-ink-soft")}>{label}</NavLink>
+            <NavLink key={to} to={to} className={({ isActive }) => clsx("flex min-h-10 items-center whitespace-nowrap rounded-[10px] px-3 text-sm font-medium", isActive ? "bg-elev text-ink" : "text-ink-soft")}>{t(label)}</NavLink>
           ))}
         </nav>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:px-10 md:py-10">
@@ -129,10 +131,10 @@ export function Layout() {
       </div>
 
       {agentOpen && (
-        <aside className="fixed inset-0 z-20 flex flex-col border-l border-line bg-elev xl:sticky xl:top-0 xl:h-screen xl:w-[440px] xl:shrink-0" aria-label="Agent">
+        <aside className="fixed inset-0 z-20 flex flex-col border-l border-line bg-elev xl:sticky xl:top-0 xl:h-screen xl:w-[440px] xl:shrink-0" aria-label={t("Agent")}>
           <div className="flex h-16 items-center justify-between border-b border-line px-5">
-            <div className="flex items-center gap-2 text-[17px] font-medium"><Bot size={18} className="text-accent" aria-hidden /> Agent</div>
-            <button className="btn btn-ghost px-2" onClick={() => setAgentOpen(false)} aria-label="Close agent"><X size={18} aria-hidden /></button>
+            <div className="flex items-center gap-2 text-[17px] font-medium"><Bot size={18} className="text-accent" aria-hidden /> {t("Agent")}</div>
+            <button className="btn btn-ghost px-2" onClick={() => setAgentOpen(false)} aria-label={t("Close agent")}><X size={18} aria-hidden /></button>
           </div>
           <AgentPanel starterQuestions={ws?.starter_questions ?? []} />
         </aside>

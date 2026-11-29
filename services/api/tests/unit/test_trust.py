@@ -253,3 +253,21 @@ def test_rule_backstop_links_added_items_to_the_models_matching_item() -> None:
     )
     out = _with_rule_backstop(model, rule)
     assert [i.quote for i in out.items][-1] == "I need three weeks." and out.items[-1].depends_on == [1]
+
+
+def test_offline_answers_switch_template_words_to_chinese() -> None:
+    from papertrail.agent.offline_policy import _localize
+
+    en = "**What to focus on**\n- Pay tuition — due Dec 7 · start by Dec 6 · at risk [S1]"
+    zh = _localize(en, "我接下来两周要做什么？")
+    assert (
+        zh == "**重点事项**\n- Pay tuition — 截止 Dec 7 · 最晚开始 Dec 6 · 有风险 [S1]"
+    )  # titles stay original
+    assert _localize(en, "What should I do next?") == en
+
+
+def test_bullets_keep_citations_when_owner_column_is_present() -> None:
+    from papertrail.agent.offline_policy import _bulletize
+
+    row = "- id=1 | File GST return | deadline | due 2027-01-01, start by 2026-12-31 | ~1d work | risk low | no owner [S2]"
+    assert _bulletize(row).endswith("[S2]")

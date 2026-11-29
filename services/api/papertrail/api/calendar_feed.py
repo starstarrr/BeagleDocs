@@ -16,6 +16,7 @@ from papertrail.core.errors import NotFound
 from papertrail.core.ratelimit import RateLimiter
 from papertrail.db.models import Obligation, Workspace
 from papertrail.db.session import global_session, scoped_session
+from papertrail.translate import cached, source_hash
 
 router = APIRouter(tags=["calendar"])
 feed_limiter = RateLimiter(limit=60, window_seconds=3600)
@@ -63,7 +64,7 @@ async def delete_feed(access: WorkspaceDep) -> None:
 
 
 @router.get("/calendar/{token}.ics", include_in_schema=False)
-async def feed(token: str, request: Request) -> Response:
+async def feed(token: str, request: Request, lang: str = "en") -> Response:
     """Public by design (calendar apps cannot sign in); the 43-character random token is the credential."""
     ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "-")
     feed_limiter.hit(f"feed:{ip}")
@@ -75,6 +76,7 @@ async def feed(token: str, request: Request) -> Response:
         ).scalar_one_or_none()
     if ws is None or not secrets.compare_digest(ws.calendar_token or "", token):
         raise NotFound("Calendar not found")
+    titles: dict[str, str] = {}
     async with scoped_session(ws.id) as s:
         obs = (
             (
@@ -85,8 +87,11 @@ async def feed(token: str, request: Request) -> Response:
             .scalars()
             .all()
         )
+        if lang == "zh":  # cached translations only: the feed never calls a model
+            known = await cached(s, ws.id, [o.title for o in obs], "zh")
+            titles = {o.title: f"{known[h]} · {o.title}" for o in obs if (h := source_hash(o.title)) in known}
     return Response(
-        ics_calendar(list(obs), ws.timezone, name=f"PaperTrail: {ws.name}"),
+        ics_calendar(list(obs), ws.timezone, name=f"PaperTrail: {ws.name}", titles=titles),
         media_type="text/calendar; charset=utf-8",
         headers={"Cache-Control": "private, max-age=900", "X-Robots-Tag": "noindex"},
     )

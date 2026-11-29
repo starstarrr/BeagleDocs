@@ -1,7 +1,7 @@
 export type Risk = "none" | "low" | "medium" | "high" | "overdue";
 export type Kind = "deadline" | "requirement" | "payment" | "renewal" | "appointment" | "task";
 
-export interface User { id: string; email: string; display_name: string; is_demo: boolean }
+export interface User { id: string; email: string; display_name: string; is_demo: boolean; language?: "en" | "zh" }
 export interface Workspace { id: string; name: string; pack: string; timezone: string; role: string; starter_questions: string[] }
 export interface DocumentItem {
   id: string; filename: string; mime: string; size_bytes: number; status: "queued" | "processing" | "ready" | "failed";

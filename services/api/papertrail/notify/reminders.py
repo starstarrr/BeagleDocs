@@ -44,7 +44,7 @@ def _local_now(tz: str, now: datetime) -> datetime:
         return now.astimezone(UTC)
 
 
-async def digest_sections(user_id: uuid.UUID, today: date) -> list[tuple[str, str, str]]:
+async def digest_sections(user_id: uuid.UUID, today: date, lang: str = "en") -> list[tuple[str, str, str]]:
     async with global_session() as s:
         workspaces = (
             (
@@ -64,17 +64,19 @@ async def digest_sections(user_id: uuid.UUID, today: date) -> list[tuple[str, st
             plan = await build_plan(s, ws.id, today)
         digest = build_digest(plan)
         if not digest.is_empty:
-            sections.append((ws.name, render_text(digest), render_html(digest)))
+            sections.append((ws.name, render_text(digest, lang), render_html(digest, lang)))
     return sections
 
 
 async def send_reminder(user: User, today: date) -> bool:
-    sections = await digest_sections(user.id, today)
+    sections = await digest_sections(user.id, today, user.language)
     if not sections:
         return False
     app_url = get_settings().public_base_url.rstrip("/")
     await get_sender().send(
-        templates.reminder(user.email, user.display_name, sections, app_url, unsubscribe_link(user.id))
+        templates.reminder(
+            user.email, user.display_name, sections, app_url, unsubscribe_link(user.id), lang=user.language
+        )
     )
     return True
 
