@@ -1,0 +1,12 @@
+[
+  {
+    "check": "container-edges",
+    "target": "div#root",
+    "reason": "React's mount point: the app renders into <div id=\"root\">, and the landing's header.nav, main and footer.closing are its direct children with no wrapper of their own"
+  },
+  {
+    "check": "one-heading",
+    "target": "h2#product-h",
+    "reason": "the other 'heading' is the 10 days stat in the hero collage, a large number inside a drawn product picture (data-ui, role=img), not a section heading; both sections are one screen each"
+  }
+]

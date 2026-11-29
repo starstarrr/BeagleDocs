@@ -56,3 +56,8 @@ storage/
 .agents/
 apps/web/.taste-skill/chrome-*/
 apps/web/.taste-skill/check.txt
+# tasteskill run output (screenshots, check logs, the gate's round state); waivers.json and the deal history stay
+apps/web/.taste-skill/shots/
+apps/web/.taste-skill/gate/
+apps/web/.taste-skill/gate.json
+apps/web/.taste-skill/*.txt

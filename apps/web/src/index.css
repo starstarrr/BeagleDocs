@@ -222,11 +222,11 @@ h3,
     min-height: 40px;
     padding: 0 12px;
   }
+  /* the large size of the same button: same shape and fill, taller and one label size up */
   .btn-xl {
-    min-height: 64px;
-    padding: 0 32px;
-    font-size: 20px;
-    border-radius: calc(var(--r-btn) + 4px);
+    min-height: 56px;
+    padding: 0 28px;
+    font-size: 18px;
   }
 
   .input {
@@ -381,6 +381,87 @@ mark.evidence.active {
   animation: settle 900ms var(--ease-enter) both;
 }
 
+/* Landing layout, after the kit's system.css: one container (.wrap) with equal margins, and a page that is a
+   stack of screens. Every section is --h screens tall on a desktop (--ht on a tablet, --hm on a phone),
+   padded --padt / --padb, its h2 first; it grows rather than overlap when its content cannot fit. */
+.landing {
+  --gut: 24px;
+  --container: 1280px;
+  --padt: 96px;
+  --padb: 48px;
+}
+@media (min-width: 640px) {
+  .landing {
+    --gut: 64px;
+    --padt: 120px;
+    --padb: 72px;
+  }
+}
+@media (min-width: 1024px) {
+  .landing {
+    --gut: 80px;
+  }
+}
+.landing .wrap {
+  width: min(100% - 2 * var(--gut), var(--container));
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.landing main > section:not(.hero),
+.landing footer.closing {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--h, 1) * 100svh);
+  padding: var(--padt) 0 var(--padb);
+}
+.landing main > section:not(.hero) > .wrap,
+.landing footer.closing > .wrap {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .landing main > section:not(.hero),
+  .landing footer.closing {
+    min-height: calc(var(--ht, var(--h, 1)) * 100svh);
+  }
+}
+@media (max-width: 639px) {
+  .landing main > section:not(.hero),
+  .landing footer.closing {
+    min-height: calc(var(--hm, var(--h, 1)) * 100lvh);
+  }
+}
+/* a split section: its .wrap is the 12-column grid and holds the two groups (text, picture) side by side */
+@media (min-width: 1024px) {
+  .landing main > section > .wrap.split {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+    /* the row takes the screen, so a picture marked self-stretch can run to the section's foot */
+    align-content: stretch;
+  }
+}
+/* on a phone a two-screen split stacks its groups one screen each: the second starts --padt under the
+   second screen's top (the kit's .g2m) */
+@media (max-width: 639px) {
+  .landing main > section.g2m > .wrap {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: calc(var(--padt) + var(--padb));
+  }
+}
+/* focus ring that holds on every ground */
+.landing footer.closing :focus-visible {
+  outline-color: var(--ink);
+}
+/* a paused diagram stops its pulses */
+.is-paused .pulse {
+  animation-play-state: paused;
+}
+
 /* Collage (triptych hero): sets of product pieces crossfade every 2.8 s; a phone holds set one. */
 .collage {
   position: relative;
@@ -404,8 +485,9 @@ mark.evidence.active {
   overflow: hidden;
 }
 
-/* word-highlight moment: rests at half ink, turns to ink word by word as it crosses the screen. */
-.wh-text {
+/* word-highlight moment: styled by the kit's own moment.css (public/assets/moments/word-highlight); this is the
+   statement's face before that file loads, so nothing shifts when it does. */
+.mo-wh__text {
   font-family: var(--font-display);
   font-weight: var(--display-weight);
   font-size: var(--t-h2);
@@ -414,15 +496,8 @@ mark.evidence.active {
   max-width: 960px;
   text-wrap: pretty;
 }
-.wh-word {
-  color: color-mix(in oklab, var(--ink) 50%, var(--bg));
-  transition: color 160ms ease;
-}
-.wh-word.is-on {
-  color: var(--ink);
-}
-.wh-strong .wh-word.is-on {
-  color: var(--accent);
+.mo-wh__text strong {
+  font-weight: inherit;
 }
 
 /* Diagram pulses (tech): a dot runs along the line, 3.2 s cycle. */
@@ -462,11 +537,5 @@ mark.evidence.active {
   }
   .collage-set:first-child {
     opacity: 1;
-  }
-  .wh-word {
-    color: var(--ink);
-  }
-  .wh-strong .wh-word {
-    color: var(--accent);
   }
 }

@@ -31,7 +31,7 @@ Ask for a reference letter request and it writes the draft for you to check and 
 ### Adds deadlines to your calendar
 Approve the export and every deadline lands in your calendar with a three-day reminder.
 
-## Your documents stay in your workspace.
+## Your deadlines and documents stay in your workspace.
 
 ### Quotes are checked against your file
 A deadline is saved only when its quote appears in the document it came from.
@@ -50,13 +50,13 @@ Download everything as one file, or delete your account and its stored files.
 ### Which files can it read?
 PDF, Word, email, web pages, text and Markdown files up to 20 MB, plus photos and scans when text recognition is switched on.
 
-### Does it send my documents to an AI model?
-Only when a model is configured. This site uses Cloudflare Workers AI to read uploads, answer questions and translate, and Azure AI Document Intelligence to read photos and scans. The demo’s sample files are read by BeagleDocs’s own rules. Without a model, BeagleDocs runs on those rules and stays offline.
+### Does BeagleDocs send my documents to an AI model?
+Only when one is configured. Here, Cloudflare Workers AI reads uploads and answers questions, and Azure AI Document Intelligence reads photos and scans. The demo’s files are read by BeagleDocs’s own rules.
 
-### Can I share a workspace?
+### Can I share my deadlines with someone?
 Yes. Add someone by email as an editor, who can upload and approve, or as a viewer, who can read and ask questions.
 
-### What is in the demo?
+### What deadlines are in the demo?
 A sample semester for a student named Alex: seven documents, including a scholarship guide, a co-op offer and a tuition statement. It is deleted after 24 hours.
 
 ## Close
