@@ -51,7 +51,7 @@ Download everything as one file, or delete your account and its stored files.
 PDF, Word, email, web pages, text and Markdown files up to 20 MB, plus photos and scans when text recognition is switched on.
 
 ### Does it send my documents to an AI model?
-Only when a model is configured: then the text goes to Azure OpenAI or Claude for extraction. Without one, PaperTrail runs on its own rules and stays offline.
+Only when a model is configured. This site uses Cloudflare Workers AI to read uploads, answer questions and translate, and Azure AI Document Intelligence to read photos and scans. The demo’s sample files are read by PaperTrail’s own rules. Without a model, PaperTrail runs on those rules and stays offline.
 
 ### Can I share a workspace?
 Yes. Add someone by email as an editor, who can upload and approve, or as a viewer, who can read and ask questions.
