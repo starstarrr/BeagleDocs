@@ -270,22 +270,22 @@ resource "azurerm_container_app" "api" {
     identity_ids = [azurerm_user_assigned_identity.app.id]
   }
 
+  # Container Apps "Express" environments (what new subscriptions get) reject Key Vault references
+  # (ExpressKeyVaultSecretsNotSupported), so values are passed as Container Apps secrets: encrypted at rest,
+  # never plain env values. Key Vault keeps the canonical copy.
   secret {
-    name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "database-url"
+    value = var.database_url
   }
   secret {
-    name                = "secret-key"
-    key_vault_secret_id = azurerm_key_vault_secret.secret_key.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "secret-key"
+    value = random_password.secret_key.result
   }
   dynamic "secret" {
     for_each = local.optional_secrets
     content {
-      name                = secret.value
-      key_vault_secret_id = azurerm_key_vault_secret.optional[secret.value].versionless_id
-      identity            = azurerm_user_assigned_identity.app.id
+      name  = secret.value
+      value = local.optional_secret_values[secret.value]
     }
   }
   secret {
@@ -367,22 +367,22 @@ resource "azurerm_container_app" "worker" {
     type         = "UserAssigned"
     identity_ids = [azurerm_user_assigned_identity.app.id]
   }
+  # Container Apps "Express" environments (what new subscriptions get) reject Key Vault references
+  # (ExpressKeyVaultSecretsNotSupported), so values are passed as Container Apps secrets: encrypted at rest,
+  # never plain env values. Key Vault keeps the canonical copy.
   secret {
-    name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "database-url"
+    value = var.database_url
   }
   secret {
-    name                = "secret-key"
-    key_vault_secret_id = azurerm_key_vault_secret.secret_key.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "secret-key"
+    value = random_password.secret_key.result
   }
   dynamic "secret" {
     for_each = local.optional_secrets
     content {
-      name                = secret.value
-      key_vault_secret_id = azurerm_key_vault_secret.optional[secret.value].versionless_id
-      identity            = azurerm_user_assigned_identity.app.id
+      name  = secret.value
+      value = local.optional_secret_values[secret.value]
     }
   }
 

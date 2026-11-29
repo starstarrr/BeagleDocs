@@ -2,6 +2,18 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-28 — First Azure deployment (Azure for Students + Prisma Postgres)
+
+- Prisma Postgres (US East): migrations applied, pgvector 0.8.1. Its login is a restricted superuser that cannot
+  create roles and bypasses RLS; documented in SECURITY.md open items (server-side checks still apply).
+- Terraform applied in canadacentral: Container Apps (API scales to zero, worker always on), Key Vault, Blob
+  Storage, Document Intelligence F0, Log Analytics + App Insights, managed identity and role assignments.
+- Azure for Students limits: only 5 regions allowed; no Azure OpenAI quota (`enable_openai = false`, app runs
+  offline until a Claude key is set); UBC's tenant blocks app registrations, so no GitHub OIDC deploy identity.
+- New Container Apps environments are "Express", which rejects Key Vault secret references: secrets now go in as
+  Container Apps secrets.
+- Live check found the async Azure SDK needs `aiohttp` (added, with a test); needs a new image to take effect.
+
 ## 2026-11-28 — Night 2: Gmail import and calendar subscription (branch `feat/gmail-and-calendar`)
 
 - Gmail import: Google OAuth (code + PKCE), read-only scope, refresh tokens encrypted with AES-256-GCM
