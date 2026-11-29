@@ -10,6 +10,7 @@ github_repository = "starstarrr/PaperTrail"
 # enable_openai    = false                               # if the subscription has no Azure OpenAI quota
 # llm_provider     = "anthropic"                         # default picks azure_openai, then anthropic, then offline
 # anthropic_model  = "claude-haiku-5-5"
+# cloudflare_account_id = "0123456789abcdef0123456789abcdef"   # Workers AI; token via TF_VAR_cloudflare_api_token
 # google_client_id = "1234-abc.apps.googleusercontent.com"
 # smtp = { host = "smtp.resend.com", port = 587, username = "resend", from = "PaperTrail <no-reply@your-domain>" }
 #
@@ -18,3 +19,4 @@ github_repository = "starstarrr/PaperTrail"
 #   export TF_VAR_anthropic_api_key='...'
 #   export TF_VAR_google_client_secret='...'
 #   export TF_VAR_smtp_password='...'
+#   export TF_VAR_cloudflare_api_token='...'

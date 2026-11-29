@@ -49,6 +49,11 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
   - an Anthropic API key → set `PAPERTRAIL_LLM_PROVIDER=anthropic` and `PAPERTRAIL_ANTHROPIC_API_KEY`. The default
     model is `claude-opus-5-5` ($4/$20 per M tokens); set `PAPERTRAIL_ANTHROPIC_MODEL=claude-haiku-5-5`
     ($0.10/$0.50) if cost matters more than quality. Server-side refusal fallbacks are enabled for Opus.
+  - or **Cloudflare Workers AI** (free: 10,000 neurons a day; default model `@cf/openai/gpt-oss-120b`):
+    dashboard → AI → Workers AI → Use REST API → **Create a Workers AI API Token**. Save it with
+    `read -s` into `~/.config/papertrail/cloudflare_token` (never in chat or git), then deploy with
+    `cloudflare_account_id` in `terraform.tfvars` and `TF_VAR_cloudflare_api_token`. Locally:
+    `PAPERTRAIL_LLM_PROVIDER=cloudflare`, `PAPERTRAIL_CLOUDFLARE_ACCOUNT_ID`, `PAPERTRAIL_CLOUDFLARE_API_TOKEN`.
   - Either way the gateway enforces `PAPERTRAIL_GLOBAL_DAILY_USD_CAP` (default $5/day).
 - [ ] **Email (password reset + morning reminders):** without this, mail is only logged. Any SMTP provider works,
       for example Resend (free tier) or Azure Communication Services. Set on the host:

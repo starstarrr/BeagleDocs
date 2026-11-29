@@ -326,6 +326,10 @@ def build_gateway(settings: Settings) -> LlmGateway:
             from papertrail.llm.providers.azure_openai import AzureOpenAIProvider
 
             embedder = AzureOpenAIProvider(settings)
+    elif settings.llm_provider == "cloudflare":
+        from papertrail.llm.providers.cloudflare import CloudflareProvider
+
+        provider = CloudflareProvider(settings)  # embeddings stay local (embedder None)
     else:
         provider = OfflineProvider()
     return LlmGateway(settings, provider, embedder)

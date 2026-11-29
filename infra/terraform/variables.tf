@@ -69,12 +69,12 @@ variable "public_base_url" {
 }
 
 variable "llm_provider" {
-  description = "offline | azure_openai | anthropic. Empty = azure_openai when enable_openai, else anthropic when a key is set, else offline"
+  description = "offline | azure_openai | anthropic | cloudflare. Empty = azure_openai when enable_openai, else anthropic when a key is set, else cloudflare when a token is set, else offline"
   type        = string
   default     = ""
   validation {
-    condition     = contains(["", "offline", "azure_openai", "anthropic"], var.llm_provider)
-    error_message = "llm_provider must be empty, offline, azure_openai or anthropic."
+    condition     = contains(["", "offline", "azure_openai", "anthropic", "cloudflare"], var.llm_provider)
+    error_message = "llm_provider must be empty, offline, azure_openai, anthropic or cloudflare."
   }
 }
 
@@ -120,4 +120,23 @@ variable "smtp_password" {
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "cloudflare_account_id" {
+  description = "Cloudflare account id for Workers AI (not secret; it is in the dashboard URL)"
+  type        = string
+  default     = ""
+}
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API token with Workers AI Read + Edit, stored as a secret. Pass with TF_VAR_cloudflare_api_token"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "cloudflare_model" {
+  description = "Workers AI chat model"
+  type        = string
+  default     = "@cf/openai/gpt-oss-120b"
 }

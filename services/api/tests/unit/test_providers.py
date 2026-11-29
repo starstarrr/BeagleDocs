@@ -47,3 +47,21 @@ def test_openai_mapping_uses_tool_role_and_json_arguments() -> None:
     assert out[0] == {"role": "system", "content": "sys"}
     assert out[2]["tool_calls"][0]["function"]["arguments"] == '{"k": "v"}'
     assert out[3] == {"role": "tool", "tool_call_id": "c1", "content": "ok"}
+
+
+def test_strict_schema_keeps_fields_named_like_schema_keywords() -> None:
+    from pydantic import BaseModel
+
+    from papertrail.llm.types import strict_schema
+
+    class Item(BaseModel):
+        title: str
+        default: int = 0
+
+    class Out(BaseModel):
+        items: list[Item]
+
+    s = strict_schema(Out)
+    item = s["properties"]["items"]["items"]
+    assert set(item["properties"]) == {"title", "default"} and item["required"] == ["title", "default"]
+    assert "title" not in s and "default" not in item["properties"]["default"]  # keywords still stripped

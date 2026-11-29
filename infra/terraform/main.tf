@@ -124,11 +124,13 @@ locals {
     "anthropic-api-key"    = var.anthropic_api_key
     "google-client-secret" = var.google_client_secret
     "smtp-password"        = var.smtp_password
+    "cloudflare-api-token" = var.cloudflare_api_token
   }
   optional_secret_env = {
     "anthropic-api-key"    = "PAPERTRAIL_ANTHROPIC_API_KEY"
     "google-client-secret" = "PAPERTRAIL_GOOGLE_CLIENT_SECRET"
     "smtp-password"        = "PAPERTRAIL_SMTP_PASSWORD"
+    "cloudflare-api-token" = "PAPERTRAIL_CLOUDFLARE_API_TOKEN"
   }
   optional_secrets = toset([for k, v in local.optional_secret_values : k if nonsensitive(v != "")])
 }
@@ -226,7 +228,11 @@ locals {
   # The API's address is known before the app exists (name + environment domain), so no dependency cycle.
   public_base_url = var.public_base_url != "" ? trimsuffix(var.public_base_url, "/") : "https://${var.name}-api.${azurerm_container_app_environment.main.default_domain}"
   llm_provider = var.llm_provider != "" ? var.llm_provider : (
-    var.enable_openai ? "azure_openai" : (nonsensitive(var.anthropic_api_key != "") ? "anthropic" : "offline")
+    var.enable_openai ? "azure_openai" : (
+      nonsensitive(var.anthropic_api_key != "") ? "anthropic" : (
+        nonsensitive(var.cloudflare_api_token != "") && var.cloudflare_account_id != "" ? "cloudflare" : "offline"
+      )
+    )
   )
   common_env = merge(
     {
@@ -242,6 +248,10 @@ locals {
       PAPERTRAIL_PUBLIC_BASE_URL           = local.public_base_url
     },
     var.google_client_id != "" ? { PAPERTRAIL_GOOGLE_CLIENT_ID = var.google_client_id } : {},
+    var.cloudflare_account_id != "" ? {
+      PAPERTRAIL_CLOUDFLARE_ACCOUNT_ID = var.cloudflare_account_id
+      PAPERTRAIL_CLOUDFLARE_MODEL      = var.cloudflare_model
+    } : {},
     var.smtp.host != "" ? {
       PAPERTRAIL_EMAIL_BACKEND = "smtp"
       PAPERTRAIL_SMTP_HOST     = var.smtp.host

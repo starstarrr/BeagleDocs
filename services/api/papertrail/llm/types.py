@@ -77,7 +77,12 @@ def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
         if isinstance(node, dict):
             if "$ref" in node:
                 return walk(defs[node["$ref"].split("/")[-1]])
-            out = {k: walk(v) for k, v in node.items() if k not in ("title", "default")}
+            out = {
+                # "properties" maps field names to schemas: a field may be called "title" or "default"
+                k: ({name: walk(sub) for name, sub in v.items()} if k == "properties" else walk(v))
+                for k, v in node.items()
+                if k not in ("title", "default")
+            }
             if out.get("type") == "object" and "properties" in out:
                 out["required"] = list(out["properties"].keys())
                 out["additionalProperties"] = False

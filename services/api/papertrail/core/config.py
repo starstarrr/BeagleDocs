@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     refresh_token_days: int = 14
 
     # LLM
-    llm_provider: Literal["offline", "azure_openai", "anthropic"] = "offline"
+    llm_provider: Literal["offline", "azure_openai", "anthropic", "cloudflare"] = "offline"
     azure_openai_endpoint: str = ""
     azure_openai_api_key: SecretStr = SecretStr("")
     azure_openai_api_version: str = "2024-10-21"
@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     azure_openai_embedding_deployment: str = "text-embedding-3-small"
     anthropic_api_key: SecretStr = SecretStr("")
     anthropic_model: str = "claude-haiku-5-5"
+    # Cloudflare Workers AI (OpenAI-compatible endpoint). Token needs Workers AI Read + Edit.
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: SecretStr = SecretStr("")
+    cloudflare_model: str = "@cf/openai/gpt-oss-120b"
+    cloudflare_reasoning_effort: Literal["low", "medium", "high"] = "low"
     llm_timeout_seconds: float = 45.0
     user_daily_token_budget: int = 400_000
     global_daily_usd_cap: float = 5.0
@@ -92,6 +97,12 @@ class Settings(BaseSettings):
                 raise ValueError("PAPERTRAIL_COOKIE_SECURE must be true in prod")
             if self.llm_provider == "azure_openai" and not self.azure_openai_endpoint:
                 raise ValueError("PAPERTRAIL_AZURE_OPENAI_ENDPOINT is required for the azure_openai provider")
+            if self.llm_provider == "cloudflare" and not (
+                self.cloudflare_account_id and self.cloudflare_api_token.get_secret_value()
+            ):
+                raise ValueError(
+                    "PAPERTRAIL_CLOUDFLARE_ACCOUNT_ID and PAPERTRAIL_CLOUDFLARE_API_TOKEN are required for cloudflare"
+                )
         return self
 
 
