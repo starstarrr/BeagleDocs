@@ -34,10 +34,14 @@ export function KindTag({ kind }: { kind: Kind }) {
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({ title, children, art = false }: { title: string; children?: ReactNode; art?: boolean }) {
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <FileSearch className="text-ink-faint" size={32} strokeWidth={1.5} aria-hidden />
+      {art ? (
+        <img className="art mb-2 w-full max-w-[320px]" src="/brand/sorting.webp" width={960} height={720} alt="" aria-hidden />
+      ) : (
+        <FileSearch className="text-ink-faint" size={32} strokeWidth={1.5} aria-hidden />
+      )}
       <h3 className="text-xl">{title}</h3>
       {children && <div className="max-w-md text-sm text-ink-soft">{children}</div>}
     </div>

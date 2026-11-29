@@ -1,5 +1,7 @@
 # PaperTrail
 
+![The PaperTrail hound sorting a messy pile of papers into a neat stack](docs/brand/banner-2x1.jpg)
+
 **Don't get haunted by a deadline buried in your paperwork.**
 
 PaperTrail reads the documents that run your life (scholarship guides, offer letters, study permits, bills,

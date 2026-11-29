@@ -33,7 +33,10 @@ export function Today() {
         actions={<a className="btn btn-outline" href={`/api/workspaces/${wsId}/calendar.ics`}><Download size={16} /> {t("Export calendar")}</a>}
       />
       {processing > 0 && (
-        <div className="card flex items-center gap-3 px-5 py-4 text-base"><span className="processing h-2 w-2 rounded-full bg-accent" /> {t("Reading {n} document(s)… new deadlines will appear here.", { n: processing })}</div>
+        <div className="card flex items-center gap-4 px-5 py-3 text-base">
+          <img className="processing art h-12 w-12 shrink-0 rounded-[12px]" src="/brand/sniffing.webp" width={48} height={48} alt="" aria-hidden />
+          {t("Reading {n} document(s)… new deadlines will appear here.", { n: processing })}
+        </div>
       )}
       <MorningBriefing wsId={wsId} />
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Summary">

@@ -7,6 +7,7 @@ import { AuthPage } from "./pages/AuthPage";
 import { DocumentView, Documents } from "./pages/Documents";
 import { GraphPage } from "./pages/Graph";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset";
 import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
@@ -49,7 +50,7 @@ export default function App() {
         <Route path="profile" element={<Profile />} />
         <Route path="settings" element={<Settings />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
