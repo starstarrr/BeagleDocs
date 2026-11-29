@@ -25,6 +25,8 @@ REMINDER_EVERY = timedelta(minutes=10)
 
 
 async def maybe_send_reminders(state: dict[str, datetime]) -> None:
+    """Every 10 minutes: due morning reminders, and periodic mail syncs."""
+    from papertrail.connectors.sync import enqueue_due_syncs
     from papertrail.notify.reminders import send_due_reminders
 
     now = datetime.now(UTC)
@@ -35,6 +37,10 @@ async def maybe_send_reminders(state: dict[str, datetime]) -> None:
         await send_due_reminders(now)
     except Exception:
         log.warning("reminder_pass_failed", exc_info=True)
+    try:
+        await enqueue_due_syncs()
+    except Exception:
+        log.warning("email_sync_enqueue_failed", exc_info=True)
 
 
 DEMO_TTL = timedelta(hours=24)
@@ -52,6 +58,10 @@ async def run_one() -> bool:
     try:
         if kind == "ingest_document" and ws is not None:
             await ingest_document(ws, uuid.UUID(payload["document_id"]))
+        elif kind == "sync_email" and ws is not None:
+            from papertrail.connectors.sync import sync_connection
+
+            await sync_connection(ws, uuid.UUID(payload["connection_id"]))
         else:
             error, permanent = f"unknown job kind {kind}", True
     except PermanentFailure as e:

@@ -2,6 +2,19 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-28 — Night 2: Gmail import and calendar subscription (branch `feat/gmail-and-calendar`)
+
+- Gmail import: Google OAuth (code + PKCE), read-only scope, refresh tokens encrypted with AES-256-GCM
+  (`core/crypto.py`), connections + imported-message ledger under RLS (migration 0003).
+- Sync job (`connectors/sync.py`): Gmail search filter (editable), bounded per run, dedupe per message and by file
+  hash, each email stored as a compact .eml plus its PDF/Word attachments as separate documents; periodic sync
+  every 6 h from the worker ticker; revoked access turns into a "Reconnect Gmail" state.
+- One intake path for every source (`ingestion/intake.py`), now used by uploads and Gmail.
+- Calendar subscription: secret per-workspace `.ics` URL (Google/Apple/Outlook), replace or turn off.
+- Settings: Connected email and Calendar subscription sections, checked at desktop and phone width.
+- 151 Python tests green (8 new, Google mocked with `httpx.MockTransport`), mypy strict, web lint/typecheck/tests.
+- Owner step: create the Google OAuth client (docs/OWNER_TODO.md → Gmail import).
+
 ## 2026-11-28 — Day 1: OCR, sharing, account controls, observability
 
 Owner decision: stop optimizing for Kiro/hackathon rules; build the product.

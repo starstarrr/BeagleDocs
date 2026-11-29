@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from papertrail.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, UserDep, WorkspaceDep
 from papertrail.audit import audit
+from papertrail.connectors.sync import revoke_and_delete
 from papertrail.core.errors import Forbidden, Unauthorized
 from papertrail.core.ratelimit import auth_limiter
 from papertrail.core.security import verify_password
@@ -33,6 +34,7 @@ async def _owned_workspaces(user_id: uuid.UUID) -> list[Workspace]:
 
 
 async def _delete_workspace_data(workspace_id: uuid.UUID) -> None:
+    await revoke_and_delete(workspace_id)  # give back Gmail access before the rows cascade away
     async with scoped_session(workspace_id) as s:
         keys = (
             (await s.execute(select(Document.blob_key).where(Document.workspace_id == workspace_id)))
@@ -122,6 +124,14 @@ async def delete_account(user: UserDep, body: DeleteAccountIn, response: Respons
         raise Forbidden("Password is incorrect", code="reauth_failed")
     for ws in await _owned_workspaces(user.id):
         await _delete_workspace_data(ws.id)
+    async with global_session() as s:
+        shared = (
+            (await s.execute(select(Membership.workspace_id).where(Membership.user_id == user.id)))
+            .scalars()
+            .all()
+        )
+    for ws_id in shared:  # workspaces owned by others: revoke only this user's own mail connections
+        await revoke_and_delete(ws_id, user_id=user.id)
     async with global_session() as s:
         row = await s.get(User, user.id)
         if row is not None:

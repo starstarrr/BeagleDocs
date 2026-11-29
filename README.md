@@ -23,6 +23,7 @@ steps, drafts emails and prepares calendar entries, and anything that leaves Pap
 | Trust | "The model said so" | Evidence contract: no quote match → not stored. Critic checks every citation, date and amount |
 | Actions | None, or fully autonomous | Agent prepares; **you approve** (mailto draft, .ics export, status change) |
 | Outages | Feature stops | Deterministic offline mode: same tools, same UI |
+| Intake | Upload one file at a time | Uploads plus **read-only Gmail import** (emails and their PDF/Word attachments); deadlines flow back out as a **live calendar subscription** |
 
 **The demo moment:** the scholarship is due in 16 days. That looks fine, until PaperTrail links it to a separate
 email where the referee says she needs three weeks. The chain *send CV → 3-week letter → submit application* is

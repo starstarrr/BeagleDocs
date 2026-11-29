@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 
 from fastapi import APIRouter, File, UploadFile
@@ -17,7 +16,7 @@ from papertrail.core.ratelimit import upload_limiter
 from papertrail.core.storage import get_store
 from papertrail.db.models import Document, Membership, MemoryFact, Obligation, Workspace
 from papertrail.db.session import global_session, scoped_session
-from papertrail.ingestion.sniff import sniff
+from papertrail.ingestion.intake import create_document
 from papertrail.jobs.queue import enqueue
 from papertrail.packs import get_pack
 
@@ -124,41 +123,14 @@ async def upload_document(access: WorkspaceDep, file: UploadFile = File(...)) ->
         raise PayloadTooLarge(f"Files are limited to {settings.max_upload_mb} MB")
     if not data:
         raise UnsupportedMedia("Empty file")
-    filename = (file.filename or "document").replace("/", "_").replace("\\", "_")[:255]
-    mime = sniff(data, filename)
-    sha = hashlib.sha256(data).hexdigest()
     async with scoped_session(access.workspace_id) as s:
-        count = (
-            await s.execute(
-                select(func.count()).select_from(Document).where(Document.workspace_id == access.workspace_id)
-            )
-        ).scalar_one()
-        if count >= settings.max_documents_per_workspace:
-            raise Conflict("Document limit reached for this workspace", code="document_limit")
-        existing = (
-            await s.execute(
-                select(Document).where(Document.workspace_id == access.workspace_id, Document.sha256 == sha)
-            )
-        ).scalar_one_or_none()
-        if existing is not None:
-            return _doc_out(existing)
-        doc_id = uuid.uuid4()
-        key = f"{access.workspace_id}/{doc_id}"
-        await get_store().put(key, data, mime)
-        doc = Document(
-            id=doc_id,
-            workspace_id=access.workspace_id,
-            uploaded_by=access.user.id,
-            filename=filename,
-            mime=mime,
-            size_bytes=len(data),
-            sha256=sha,
-            blob_key=key,
+        intake = await create_document(
+            s, access.workspace_id, access.user.id, file.filename or "document", data
         )
-        s.add(doc)
-        await s.flush()
-        enqueue(s, "ingest_document", access.workspace_id, {"document_id": str(doc_id)})
-        out = _doc_out(doc)
+        out = _doc_out(intake.document)
+    if not intake.created:
+        return out
+    doc_id, mime = intake.document.id, intake.document.mime
     await audit(
         "document.upload",
         user_id=access.user.id,

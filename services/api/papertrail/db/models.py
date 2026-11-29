@@ -37,6 +37,8 @@ TENANT_TABLES = (
     "agent_runs",
     "approvals",
     "memory_facts",
+    "email_connections",
+    "imported_messages",
 )
 
 
@@ -72,6 +74,11 @@ class Workspace(TimestampMixin, Base):
     owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     timezone: Mapped[str] = mapped_column(String(64), default="America/Vancouver")
     index_version: Mapped[int] = mapped_column(Integer, default=0)
+    calendar_token: Mapped[str | None] = mapped_column(String(64))
+    email_sync: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )  # has a mail connection
+    __table_args__ = (UniqueConstraint("calendar_token", name="uq_workspaces_calendar_token"),)
 
 
 class Membership(Base):
@@ -102,6 +109,42 @@ class PasswordResetToken(TimestampMixin, Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class EmailConnection(TimestampMixin, Base):
+    """A read-only mailbox connection. The refresh token is AES-GCM encrypted (papertrail.core.crypto)."""
+
+    __tablename__ = "email_connections"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    provider: Mapped[str] = mapped_column(String(20))
+    account_email: Mapped[str] = mapped_column(String(320))
+    refresh_token_enc: Mapped[str] = mapped_column(Text)
+    query: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    last_error: Mapped[str | None] = mapped_column(String(200))
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    imported_count: Mapped[int] = mapped_column(Integer, default=0)
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "provider", "account_email", name="uq_email_connection"),
+    )
+
+
+class ImportedMessage(TimestampMixin, Base):
+    """Which provider messages were already imported, so a sync never imports one twice."""
+
+    __tablename__ = "imported_messages"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    connection_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("email_connections.id", ondelete="CASCADE"))
+    provider_message_id: Mapped[str] = mapped_column(String(128))
+    documents: Mapped[int] = mapped_column(Integer, default=0)
+    __table_args__ = (UniqueConstraint("connection_id", "provider_message_id", name="uq_imported_message"),)
 
 
 class Document(TimestampMixin, Base):

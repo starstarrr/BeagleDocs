@@ -312,9 +312,12 @@ async def get_graph(access: WorkspaceDep) -> dict[str, object]:
     return {"nodes": nodes, "edges": edges}
 
 
-def ics_calendar(obligations: list[Obligation], tz: str) -> str:
+def ics_calendar(obligations: list[Obligation], tz: str, *, name: str | None = None) -> str:
     now = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PaperTrail//EN", "CALSCALE:GREGORIAN"]
+    if name:
+        safe = name.replace("\\", "\\\\").replace(",", "\\,").replace(";", r"\;").replace("\n", " ")[:120]
+        lines += [f"X-WR-CALNAME:{safe}", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]
     for o in obligations:
         if o.due_date is None:
             continue

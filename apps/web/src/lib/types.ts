@@ -27,7 +27,7 @@ export interface GraphEdge { source: string; target: string; type: "states" | "d
 export interface Citation { label: string; chunk_id: number | null; document_id: string; filename: string; page: number; quote: string; start: number | null; end: number | null }
 export interface Approval { id: string; action: string; title: string; payload: Record<string, unknown>; status: string; result: Record<string, unknown>; created_at?: string }
 export interface Fact { id: string; text: string; source: string; created_at: string }
-export interface Meta { version: string; engine: string; llm_provider: string; llm_available: boolean; demo_enabled: boolean }
+export interface Meta { version: string; engine: string; llm_provider: string; llm_available: boolean; demo_enabled: boolean; gmail_available?: boolean }
 
 export type AgentEvent =
   | { type: "start"; run_id: string; provider: string }

@@ -14,7 +14,18 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-from papertrail.db.models import TENANT_TABLES
+# Snapshot of the tenant tables that exist at this revision (never import the live list into a migration).
+TENANT_TABLES = (
+    "documents",
+    "chunks",
+    "obligations",
+    "obligation_edges",
+    "entities",
+    "entity_mentions",
+    "agent_runs",
+    "approvals",
+    "memory_facts",
+)
 
 revision: str = "0001"
 down_revision: str | None = None
