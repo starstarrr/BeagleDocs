@@ -85,3 +85,41 @@ async def test_hallucinated_items_are_rejected(client: Any) -> None:
     assert titles == ["Sign and return the offer letter"]
     o = plan["obligations"][0]
     assert o["source"] == "llm" and o["due_date"] == "2027-01-15"
+
+
+class CountingLLM(FakeLLM):
+    calls = 0
+
+    async def structured(self, *, schema: type, **kw: Any) -> tuple[Any, int, int, str]:
+        CountingLLM.calls += 1
+        return await super().structured(schema=schema, **kw)
+
+
+async def test_demo_accounts_extract_without_the_model(client: Any) -> None:
+    """Demo visitors must not spend the model's daily allowance on the fixed demo documents."""
+    from papertrail.core import ratelimit
+
+    ratelimit.demo_limiter._hits.clear()
+    fake = LlmGateway(Settings(env="test"), CountingLLM(), None)
+    fake.record_usage = False
+    gw_module.set_gateway(fake)
+    CountingLLM.calls = 0
+    try:
+        assert (await client.post("/api/auth/demo")).status_code == 201
+        from papertrail.worker import run_one
+
+        while await run_one():
+            pass
+        ws = (await client.get("/api/workspaces")).json()[0]["id"]
+        plan = (await client.get(f"/api/workspaces/{ws}/plan")).json()
+        assert CountingLLM.calls == 0
+        assert plan["stats"]["open"] >= 8 and {o["source"] for o in plan["obligations"]} == {"rule"}
+        assert any(c["kind"] == "infeasible" for c in plan["conflicts"])
+
+        r = await client.post(f"/api/workspaces/{ws}/documents", files={"file": ("offer.txt", DOC.encode())})
+        assert r.status_code == 202  # the demo user's own upload: also rules
+        while await run_one():
+            pass
+        assert CountingLLM.calls == 0
+    finally:
+        gw_module.set_gateway(None)

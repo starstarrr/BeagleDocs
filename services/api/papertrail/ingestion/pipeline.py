@@ -15,8 +15,8 @@ from papertrail import engine, metrics
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError, UpstreamError
 from papertrail.core.storage import get_store
-from papertrail.db.models import Chunk, Document, Workspace
-from papertrail.db.session import scoped_session
+from papertrail.db.models import Chunk, Document, User, Workspace
+from papertrail.db.session import global_session, scoped_session
 from papertrail.extraction.service import persist_extraction, run_extraction
 from papertrail.ingestion.chunker import chunk_pages
 from papertrail.ingestion.ocr import get_ocr
@@ -58,6 +58,14 @@ class PermanentFailure(AppError):
 
 def _to_signed64(n: int) -> int:
     return n - (1 << 64) if n >= (1 << 63) else n
+
+
+async def _uploaded_by_demo(user_id: uuid.UUID | None) -> bool:
+    if user_id is None:
+        return False
+    async with global_session() as s:
+        user = await s.get(User, user_id)
+    return bool(user and user.is_demo)
 
 
 async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> dict[str, object]:
@@ -140,7 +148,12 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
     if duplicate_of is None:
         with span("ingest.extract", chars=len(text)):
             extraction, source = await run_extraction(
-                text, anchor, pack, user_id=uploaded_by, workspace_id=workspace_id
+                text,
+                anchor,
+                pack,
+                user_id=uploaded_by,
+                workspace_id=workspace_id,
+                use_model=settings.demo_uses_model or not await _uploaded_by_demo(uploaded_by),
             )
         async with scoped_session(workspace_id) as s:
             doc = await s.get(Document, document_id)

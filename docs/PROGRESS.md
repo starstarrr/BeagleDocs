@@ -2,6 +2,15 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Live on Cloudflare; saving the free allowance
+
+- Azure now runs image `sha-05ca91d…` with `llm_provider=cloudflare`. Live demo: 18 deadlines, the
+  CV → three-week letter → application chain flagged as 4 days short, agent answers cited and verified.
+- The evals used up the day's 10,000 free neurons (resets 00:00 UTC); the site fell back to offline as designed.
+- Demo accounts now extract with the rule engine (exact on the demo documents), so visitors only spend neurons on
+  questions; `PAPERTRAIL_DEMO_USES_MODEL=true` turns model extraction back on for demos.
+- Chat answers render Markdown tables, headings and numbered lists (models like to answer with tables).
+
 ## 2026-11-29 — Cloudflare Workers AI provider, tested live
 
 - New provider over Workers AI's OpenAI-compatible endpoint (`@cf/openai/gpt-oss-120b`, reasoning low). Chat, tool
