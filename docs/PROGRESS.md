@@ -2,6 +2,31 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Bilingual mode (English / 简体中文)
+
+- Language setting per account (`users.language`, migration 0005, `PATCH /auth/me`), a toggle in the header and in
+  Settings; signed-out pages follow the browser and a local choice.
+- Whole app interface in Chinese through `t()` with English as the key; a unit test fails if any interface string
+  (or a server-provided starter question) lacks a Chinese entry or drops a placeholder. Landing page stays English.
+- Document content: originals always shown. Deadline titles appear in Chinese with the English original beneath,
+  evidence quotes have "显示中文", and the document reader has a side-by-side mode. Translations come from the model
+  through `POST /workspaces/{id}/translate` and are cached per workspace (`translations`, forced RLS, deleted with
+  the workspace), so each passage is translated once; offline, the original is shown with a note.
+- Agent answers in the language of the question, quoting documents in the original with the meaning added;
+  offline template answers switch to Chinese for Chinese questions.
+- Conflict messages, the daily summary and reminder emails are produced in Chinese from fixed templates (no model,
+  works offline). The calendar feed with `?lang=zh` shows "中文 · English" titles from the cache only.
+
+## 2026-11-29 — Privacy notice, housekeeping, resume bullets
+
+- `/privacy` page in plain language, naming every service that sees user data (Cloudflare Workers AI, Azure AI
+  Document Intelligence, optional Gmail), where data lives, retention and deletion; linked from the landing
+  footer, registration and Settings.
+- Hourly housekeeping in both worker modes (the embedded worker on Render previously never cleaned up demo
+  accounts): expired refresh/reset tokens, done jobs after 14 days, dead jobs after 30.
+- Dependabot ignores Python >=3.13 images until the whole project moves off 3.12; PR #21 closed with a note.
+- `docs/RESUME_BULLETS.md` rewritten with current, sourced numbers and new interview stories.
+
 ## 2026-11-29 — Dependency updates (replaces Dependabot PRs #2, #5, #9-#13)
 
 - Taken: uvicorn 0.55, SQLAlchemy 2.1.9, hatchling >=1.33, scikit-build-core 1.x + pybind11 3.x for the C++ engine

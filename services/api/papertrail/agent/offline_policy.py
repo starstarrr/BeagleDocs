@@ -125,7 +125,60 @@ def _first_sentence_with(text: str, words: set[str]) -> str:
     return best
 
 
+_CJK = re.compile(r"[\u4e00-\u9fff]")
+# Offline answers are templates; for a question asked in Chinese the template words switch to Chinese. Titles and
+# quotes come from the documents and stay in their original language.
+_ZH_PHRASES: list[tuple[str, str]] = [
+    (
+        "I prepared an email draft for you to review in the approval card above. Nothing is sent until you "
+        "approve it, and then it opens in your own mail app. ",
+        "我在上方的确认卡片里准备了一封邮件草稿。你确认之前不会发送，确认后会在你自己的邮箱应用里打开。",
+    ),
+    (
+        "_Offline mode writes a template; connect a model for a tailored draft._",
+        "_离线模式只能生成模板；接入模型后可以写出针对你情况的草稿。_",
+    ),
+    ("Got it, I'll remember:", "记住了："),
+    ("**What to focus on**", "**重点事项**"),
+    ("**Requirements found in your documents**", "**文档中的要求**"),
+    ("**Open obligations without an owner**", "**还没有负责人的事项**"),
+    ("**Open obligations assigned to you**", "**分配给你的事项**"),
+    ("**Open obligations**", "**未完成的事项**"),
+    ("**Conflicts to fix**", "**需要解决的冲突**"),
+    ("**Ways to fix**", "**解决办法**"),
+    (": none right now.", "：目前没有。"),
+    ("Related passages: ", "相关段落："),
+    ("Sources: ", "来源："),
+    ("No conflicts: every obligation can be met in order.", "没有冲突：所有事项都能按顺序完成。"),
+    (
+        "I couldn't find anything about that in this workspace's documents. Try uploading the relevant "
+        "letter or policy, or rephrase the question.",
+        "在这个工作区的文档里没有找到相关内容。可以上传相关的信件或政策文件，或者换个问法。",
+    ),
+    (" — due ", " — 截止 "),
+    (" — no fixed date", " — 无固定日期"),
+    (" · start by ", " · 最晚开始 "),
+    (" · overdue", " · 已逾期"),
+    (" · at risk", " · 有风险"),
+    (" · tight", " · 时间紧"),
+    (" · on track", " · 进度正常"),
+    (" · plenty of time", " · 时间充裕"),
+]
+
+
+def _localize(answer: str, question: str) -> str:
+    if not _CJK.search(question):
+        return answer
+    for en, zh in _ZH_PHRASES:
+        answer = answer.replace(en, zh)
+    return answer
+
+
 def compose(question: str, turn: list[Message]) -> str:
+    return _localize(_compose(question, turn), question)
+
+
+def _compose(question: str, turn: list[Message]) -> str:
     calls = {c.id: c.name for m in turn if m.role == "assistant" for c in m.tool_calls}
     by_tool = {calls.get(m.tool_call_id or "", ""): m.content for m in turn if m.role == "tool"}
     parts: list[str] = []
@@ -225,7 +278,7 @@ def _bulletize(text: str) -> str:
             out.append(line)
             continue
         title, when, risk_col = cols[1], cols[3], cols[5]
-        cite = re.search(r"\[S\d+\]", risk_col)
+        cite = re.search(r"\[S\d+\]", line)  # last column: risk, or owner when owners are listed
         risk = re.sub(r"\[S\d+\]", "", risk_col).replace("risk", "").strip()
         due = re.search(r"due (\d{4}-\d{2}-\d{2})", when)
         start = re.search(r"start by (\d{4}-\d{2}-\d{2})", when)

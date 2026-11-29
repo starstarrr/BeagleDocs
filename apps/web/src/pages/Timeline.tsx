@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Empty, PageHeader, RiskBadge, Spinner } from "../components/ui";
 import { daysBetween, fmtDate } from "../lib/format";
 import { usePlan, useWorkspaceId } from "../lib/hooks";
+import { t } from "../lib/i18n";
 import type { Obligation } from "../lib/types";
 
 const MAX_DAYS = 100;
@@ -13,7 +14,7 @@ export function Timeline() {
   if (isLoading || !plan) return <Spinner />;
   const dated = plan.obligations.filter((o) => o.due_date).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
   const undated = plan.obligations.filter((o) => !o.due_date);
-  if (!plan.obligations.length) return <><PageHeader title="Timeline" /><Empty title="Nothing on the timeline yet">Upload documents to see their deadlines here.</Empty></>;
+  if (!plan.obligations.length) return <><PageHeader title={t("Timeline")} /><Empty title={t("Nothing on the timeline yet")}>{t("Upload documents to see their deadlines here.")}</Empty></>;
 
   const start = -3;
   const lastDue = dated.length ? daysBetween(plan.today, dated[dated.length - 1]!.due_date!) : 14;
@@ -26,7 +27,7 @@ export function Timeline() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Timeline" subtitle="Bars run from the latest day you can start to the due date, counting work that has to happen first. Purple outlines mark the critical path." />
+      <PageHeader title={t("Timeline")} subtitle={t("Bars run from the latest day you can start to the due date, counting work that has to happen first. Outlined bars mark the critical path.")} />
       <div className="card overflow-x-auto p-4">
         <div className="relative" style={{ width: span * DAY_PX + 260, minHeight: dated.length * 40 + 40 }}>
           <div className="absolute left-[260px] top-0 h-6 w-full">
@@ -37,19 +38,19 @@ export function Timeline() {
             ))}
           </div>
           <div className="absolute bottom-0 top-6 w-px bg-accent" style={{ left: 260 + (0 - start) * DAY_PX }} aria-hidden>
-            <span className="absolute -top-1 left-1 text-xs font-medium text-accent">Today</span>
+            <span className="absolute -top-1 left-1 text-xs font-medium text-accent">{t("Today")}</span>
           </div>
           {dated.map((o, i) => <Bar key={o.id} o={o} top={30 + i * 40} x={x} today={plan.today} critical={critical.has(o.id)} wsId={wsId} maxWidth={span * DAY_PX} />)}
         </div>
       </div>
       {undated.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-[22px] font-medium tracking-tight">Requirements without their own date</h2>
-          <p className="text-sm text-ink-soft">These inherit a deadline from what depends on them.</p>
+          <h2 className="text-[22px] font-medium tracking-tight">{t("Requirements without their own date")}</h2>
+          <p className="text-sm text-ink-soft">{t("These inherit a deadline from what depends on them.")}</p>
           <ul className="grid gap-2 md:grid-cols-2">
             {undated.map((o) => (
               <li key={o.id} className="card flex items-center justify-between gap-2 p-3 text-sm">
-                <span>{o.title}{o.latest_start && <span className="block text-xs text-ink-faint">start by {fmtDate(o.latest_start)} · ~{o.duration_days} day(s) of work</span>}</span>
+                <span>{o.title}{o.latest_start && <span className="block text-xs text-ink-faint">{t("start by {date} · ~{n} day(s) of work", { date: fmtDate(o.latest_start), n: o.duration_days })}</span>}</span>
                 <RiskBadge risk={o.risk} />
               </li>
             ))}
@@ -77,7 +78,7 @@ function Bar({ o, top, x, today, critical, wsId, maxWidth }: { o: Obligation; to
         className="w-[250px] shrink-0 truncate pr-2 text-sm hover:text-accent" title={o.title}>{o.title}</Link>
       <div className="relative h-7 flex-1">
         <div className={clsx("absolute top-1 h-5 rounded-md", late || o.risk === "high" || o.risk === "overdue" ? "bg-danger/70" : o.risk === "medium" ? "bg-warn/70" : "bg-ok/60",
-          critical && "ring-2 ring-accent")} style={{ left, width: Math.max(8, due - left) }} title={`${o.title}: start by ${fmtDate(startIso)}, due ${fmtDate(o.due_date)}`} />
+          critical && "ring-2 ring-accent")} style={{ left, width: Math.max(8, due - left) }} title={t("{title}: start by {start}, due {due}", { title: o.title, start: fmtDate(startIso), due: fmtDate(o.due_date) })} />
         <div className="absolute top-0 h-7 w-0.5 bg-ink" style={{ left: due }} aria-hidden />
       </div>
     </div>

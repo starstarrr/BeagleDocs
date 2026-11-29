@@ -1,9 +1,10 @@
+import { locale, t } from "./i18n";
 import type { Risk } from "./types";
 
 export function fmtDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }): string {
-  if (!iso) return "No date";
+  if (!iso) return t("No date");
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y!, (m ?? 1) - 1, d ?? 1).toLocaleDateString(undefined, opts);
+  return new Date(y!, (m ?? 1) - 1, d ?? 1).toLocaleDateString(locale(), opts);
 }
 
 export function daysBetween(a: string, b: string): number {
@@ -17,15 +18,19 @@ export function daysBetween(a: string, b: string): number {
 export function relative(today: string, iso: string | null): string {
   if (!iso) return "";
   const d = daysBetween(today, iso);
-  if (d === 0) return "today";
-  if (d === 1) return "tomorrow";
-  if (d === -1) return "yesterday";
-  return d > 0 ? `in ${d} days` : `${-d} days ago`;
+  if (d === 0) return t("today");
+  if (d === 1) return t("tomorrow");
+  if (d === -1) return t("yesterday");
+  return d > 0 ? t("in {n} days", { n: d }) : t("{n} days ago", { n: -d });
 }
 
-export const RISK_LABEL: Record<Risk, string> = {
+const RISK_TEXT: Record<Risk, string> = {
   overdue: "Overdue", high: "At risk", medium: "Tight", low: "On track", none: "Plenty of time",
 };
+
+export function riskLabel(risk: Risk): string {
+  return t(RISK_TEXT[risk]);
+}
 
 export function bytes(n: number): string {
   if (n < 1024) return `${n} B`;

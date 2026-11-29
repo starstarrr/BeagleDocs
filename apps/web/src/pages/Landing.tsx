@@ -601,6 +601,7 @@ function Footer({ demo }: { demo: ReturnType<typeof useDemo> }) {
           <ul className="mt-3 space-y-2 text-[15px]">
             <li><a className="text-ink-soft hover:text-ink" href="https://github.com/starstarrr/PaperTrail">Source code on GitHub</a></li>
             <li><a className="text-ink-soft hover:text-ink" href="https://github.com/starstarrr/PaperTrail/blob/main/docs/SECURITY.md">Security notes</a></li>
+            <li><Link className="text-ink-soft hover:text-ink" to="/privacy">Privacy</Link></li>
           </ul>
         </div>
       </div>

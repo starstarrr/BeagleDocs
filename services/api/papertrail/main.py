@@ -26,6 +26,7 @@ from papertrail.api import (
     members,
     notifications,
     obligations,
+    translations,
     workspaces,
 )
 from papertrail.connectors import google
@@ -199,6 +200,7 @@ def create_app() -> FastAPI:
         notifications.router,
         connections.router,
         calendar_feed.router,
+        translations.router,
     ):
         app.include_router(r, prefix="/api", dependencies=[Depends(_record_route)])
 

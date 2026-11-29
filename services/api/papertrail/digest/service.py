@@ -6,6 +6,7 @@ import html
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from papertrail.i18n import ZH_DIGEST, conflict_message, digest_headline, zh_date
 from papertrail.planner.service import ConflictView, Plan, PlannedItem
 
 # ---------------------------------------------------------------------------
@@ -131,72 +132,73 @@ _MONTH_ABBR = {
 }
 
 
-def _fmt_date(d: date | None) -> str:
+def _fmt_date(d: date | None, lang: str = "en") -> str:
+    if lang == "zh":
+        return zh_date(d)
     if d is None:
         return "no due date"
     return f"{_MONTH_ABBR[d.month]} {d.day}"
 
 
-def _bullet(it: DigestItem) -> str:
+def _label(text: str, lang: str) -> str:
+    return ZH_DIGEST.get(text, text) if lang == "zh" else text
+
+
+def _bullet(it: DigestItem, lang: str = "en") -> str:
     source = f" ({it.document_name})" if it.document_name else ""
-    return f"- {it.title} — due {_fmt_date(it.due_date)}{source}"
+    return f"- {it.title} — {_label('due', lang)} {_fmt_date(it.due_date, lang)}{source}"
 
 
-def render_text(digest: Digest) -> str:
-    """Plain-text rendering of a Digest."""
-    lines: list[str] = [digest.headline]
+def render_text(digest: Digest, lang: str = "en") -> str:
+    """Plain-text rendering of a Digest (section labels and dates in `lang`; titles stay as written)."""
+    lines: list[str] = [digest_headline(digest.headline, lang)]
 
     if digest.overdue:
-        lines.append("\nOverdue")
-        lines.extend(_bullet(it) for it in digest.overdue)
+        lines.append("\n" + _label("Overdue", lang))
+        lines.extend(_bullet(it, lang) for it in digest.overdue)
 
     if digest.start_today:
-        lines.append("\nStart today")
-        lines.extend(_bullet(it) for it in digest.start_today)
+        lines.append("\n" + _label("Start today", lang))
+        lines.extend(_bullet(it, lang) for it in digest.start_today)
 
     if digest.due_this_week:
-        lines.append("\nDue this week")
-        lines.extend(_bullet(it) for it in digest.due_this_week)
+        lines.append("\n" + _label("Due this week", lang))
+        lines.extend(_bullet(it, lang) for it in digest.due_this_week)
 
     if digest.conflicts:
-        lines.append("\nConflicts")
+        lines.append("\n" + _label("Conflicts", lang))
         for c in digest.conflicts:
-            lines.append(f"- {c.message}")
+            lines.append(f"- {conflict_message(c.message, lang)}")
 
     return "\n".join(lines)
 
 
-def _html_bullet(it: DigestItem) -> str:
+def _html_bullet(it: DigestItem, lang: str = "en") -> str:
     title = html.escape(it.title)
-    due = html.escape(_fmt_date(it.due_date))
+    due = html.escape(_fmt_date(it.due_date, lang))
     source = f" ({html.escape(it.document_name)})" if it.document_name else ""
-    return f"<li>{title} — due {due}{source}</li>"
+    return f"<li>{title} — {_label('due', lang)} {due}{source}</li>"
 
 
-def render_html(digest: Digest) -> str:
+def render_html(digest: Digest, lang: str = "en") -> str:
     """HTML fragment rendering of a Digest. All user strings are html.escape'd."""
     parts: list[str] = []
-    parts.append(f"<p><strong>{html.escape(digest.headline)}</strong></p>")
+    parts.append(f"<p><strong>{html.escape(digest_headline(digest.headline, lang))}</strong></p>")
 
-    if digest.overdue:
-        parts.append("<h3>Overdue</h3><ul>")
-        parts.extend(_html_bullet(it) for it in digest.overdue)
-        parts.append("</ul>")
-
-    if digest.start_today:
-        parts.append("<h3>Start today</h3><ul>")
-        parts.extend(_html_bullet(it) for it in digest.start_today)
-        parts.append("</ul>")
-
-    if digest.due_this_week:
-        parts.append("<h3>Due this week</h3><ul>")
-        parts.extend(_html_bullet(it) for it in digest.due_this_week)
-        parts.append("</ul>")
+    for key, items in (
+        ("Overdue", digest.overdue),
+        ("Start today", digest.start_today),
+        ("Due this week", digest.due_this_week),
+    ):
+        if items:
+            parts.append(f"<h3>{_label(key, lang)}</h3><ul>")
+            parts.extend(_html_bullet(it, lang) for it in items)
+            parts.append("</ul>")
 
     if digest.conflicts:
-        parts.append("<h3>Conflicts</h3><ul>")
+        parts.append(f"<h3>{_label('Conflicts', lang)}</h3><ul>")
         for c in digest.conflicts:
-            parts.append(f"<li>{html.escape(c.message)}</li>")
+            parts.append(f"<li>{html.escape(conflict_message(c.message, lang))}</li>")
         parts.append("</ul>")
 
     return "\n".join(parts)

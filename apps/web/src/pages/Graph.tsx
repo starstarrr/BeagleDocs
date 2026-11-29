@@ -6,6 +6,7 @@ import { Empty, PageHeader, Spinner } from "../components/ui";
 import { api } from "../lib/api";
 import { useWorkspaceId } from "../lib/hooks";
 import type { GraphEdge, GraphNode } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type N = GraphNode & SimulationNodeDatum;
 type L = SimulationLinkDatum<N> & { type: GraphEdge["type"]; message?: string };
@@ -42,21 +43,21 @@ export function GraphPage() {
   }, [data]);
 
   if (isLoading || !data) return <Spinner />;
-  if (!data.nodes.length) return <><PageHeader title="Context graph" /><Empty title="No graph yet">Upload documents to see how they connect.</Empty></>;
+  if (!data.nodes.length) return <><PageHeader title={t("Context graph")} /><Empty title={t("No graph yet")}>{t("Upload documents to see how they connect.")}</Empty></>;
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Context graph" subtitle="Documents, the obligations they state, the programs they share, and the dependencies between them. Red dashed lines are conflicts." />
+      <PageHeader title={t("Context graph")} subtitle={t("Documents, the obligations they state, the programs they share, and the dependencies between them. Red dashed lines are conflicts.")} />
       <div className="flex flex-wrap gap-4 text-xs text-ink-soft">
-        <Legend color={COLOR.document!} label="Document" />
-        <Legend color={COLOR.obligation!} label="Obligation" />
-        <Legend color={COLOR.entity!} label="Program / organization" />
+        <Legend color={COLOR.document!} label={t("Document")} />
+        <Legend color={COLOR.obligation!} label={t("Obligation")} />
+        <Legend color={COLOR.entity!} label={t("Program / organization")} />
         <span className="inline-flex items-center gap-1"><span className="h-0.5 w-6 bg-accent" /> depends on</span>
         <span className="inline-flex items-center gap-1"><span className="h-0.5 w-6 border-t-2 border-dashed border-danger" /> conflict</span>
       </div>
       <div className="card relative overflow-hidden">
         {layout && (
-          <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Context graph">
+          <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={t("Context graph")}>
             <defs>
               <marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)" />
@@ -81,7 +82,7 @@ export function GraphPage() {
         )}
         {hover && (
           <div className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-lg border border-line bg-elev p-2 text-xs shadow">
-            <b>{hover.label}</b><div className="text-ink-faint">{hover.type}{hover.kind ? ` · ${hover.kind}` : ""}{hover.due ? ` · due ${hover.due}` : ""}</div>
+            <b>{hover.label}</b><div className="text-ink-faint">{t(hover.type.charAt(0).toUpperCase() + hover.type.slice(1))}{hover.kind ? ` · ${t(hover.kind.charAt(0).toUpperCase() + hover.kind.slice(1))}` : ""}{hover.due ? ` · ${t("due {date}", { date: hover.due })}` : ""}</div>
           </div>
         )}
       </div>

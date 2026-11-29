@@ -25,6 +25,11 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     is_demo: bool
+    language: str = "en"
+
+
+class UserPatch(BaseModel):
+    language: Literal["en", "zh"]
 
 
 class WorkspaceIn(BaseModel):

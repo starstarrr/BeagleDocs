@@ -39,6 +39,7 @@ automatically; **Open** = not done.
 | Metrics | `/metrics` disabled in prod unless `PAPERTRAIL_METRICS_TOKEN` is set; Bearer compared in constant time; labels are route templates, never ids | Verified (labels) | `test_metrics_endpoint_exposes_bounded_route_labels` |
 | Sharing | Owner-only member management; viewers are read-only (server-side) and get a read-only agent; member emails hidden from non-owners | Verified | `test_sharing_account.py` |
 | Owners | An obligation can only be assigned to a member of its workspace (checked server-side, 409 otherwise); viewers see owners but cannot change them; deleting a user clears their assignments (ON DELETE SET NULL) | Verified | `test_assignees.py` |
+| Translations | Cached per workspace under forced RLS and deleted with the workspace; document text is sent only to the configured model provider (named in `/privacy`); prompts treat passages as untrusted and forbid changing dates, amounts or names; originals stay the source of truth in the UI and for every computed date | Verified | `test_translation.py` |
 | Account | Full JSON export; deletion requires password re-auth, removes stored files then cascades | Verified | `test_export_and_delete_account` |
 | Logging | Structured JSON with request ids; never logs document text, prompts, tokens or secrets; audit trail for auth, uploads, deletes, approvals | Implemented | `observability.py`, `audit.py` |
 | Secrets | Prod refuses to start with a default/short secret key or insecure cookies; secrets only in Key Vault / platform env | Verified (config validator) | `core/config.py` |
@@ -60,9 +61,10 @@ automatically; **Open** = not done.
 1. Multi-replica rate limiting needs an edge rule (Cloudflare) or Redis; current limits are per process.
 2. Malware scanning of uploads (Defender for Storage) is not enabled.
 3. OCR (Azure Document Intelligence, keyless) runs only when `PAPERTRAIL_DOCINTEL_ENDPOINT` is set; otherwise scans fail with `ocr_not_configured`. Not yet tested against the live service.
-4. No independent penetration test. Before real users: review DAST results, add account deletion UI and a
-   privacy policy that names the model provider.
-5. Refresh-token cleanup job (expired rows) not scheduled yet.
+4. No independent penetration test. Before real users: review DAST results. (Account deletion UI and a privacy
+   notice naming the model and OCR providers are done: Settings and `/privacy`.)
+5. Done: hourly housekeeping deletes expired refresh and reset tokens (rotated ones stay until expiry for reuse
+   detection) and finished jobs (`worker.housekeeping`, `test_housekeeping.py`).
 6. **Prisma Postgres bypasses RLS in production.** Its only login is a "restricted superuser": it cannot create
    a separate non-superuser role, and superusers bypass row-level security even with `FORCE` (checked on
    2026-11-28 with a deny-all policy on a temporary table). Tenant isolation there rests on the server-side

@@ -19,9 +19,10 @@ updates:
     directory: "/services/api"
     schedule: { interval: weekly }
     ignore:
-      # requires-python is <3.14 (pyproject.toml); move the runtime image together with that pin
+      # Development, CI and uv.lock all use Python 3.12 (.python-version); upgrade the image only together
+      # with them, in one change, so the tested and the deployed interpreter stay the same.
       - dependency-name: python
-        versions: [">=3.14"]
+        versions: [">=3.13"]
   - package-ecosystem: terraform
     directory: "/infra/terraform"
     schedule: { interval: weekly }

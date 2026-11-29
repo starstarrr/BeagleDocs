@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, update
 
 from papertrail.api.deps import ACCESS_COOKIE, REFRESH_COOKIE, UserDep
-from papertrail.api.schemas import LoginIn, RegisterIn, UserOut
+from papertrail.api.schemas import LoginIn, RegisterIn, UserOut, UserPatch
 from papertrail.audit import audit
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError, Conflict, Forbidden, Unauthorized
@@ -120,7 +120,13 @@ async def login(body: LoginIn, request: Request, response: Response) -> UserOut:
         raise Forbidden("Demo accounts sign in with the demo button")
     await _issue(response, user.id)
     await audit("auth.login", user_id=user.id)
-    return UserOut(id=user.id, email=user.email, display_name=user.display_name, is_demo=user.is_demo)
+    return UserOut(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        is_demo=user.is_demo,
+        language=user.language,
+    )
 
 
 @router.post("/refresh", status_code=204)
@@ -245,7 +251,31 @@ async def reset_password(body: ResetIn, request: Request, response: Response) ->
 
 @router.get("/me", response_model=UserOut)
 async def me(user: UserDep) -> UserOut:
-    return UserOut(id=user.id, email=user.email, display_name=user.display_name, is_demo=user.is_demo)
+    return UserOut(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        is_demo=user.is_demo,
+        language=user.language,
+    )
+
+
+@router.patch("/me", response_model=UserOut)
+async def update_me(user: UserDep, body: UserPatch) -> UserOut:
+    """Interface language; also used for the agent's answers, reminder emails and translations."""
+    async with global_session() as db:
+        row = await db.get(User, user.id)
+        if row is None:
+            raise Unauthorized("Account no longer exists")
+        row.language = body.language
+        await db.commit()
+    return UserOut(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        is_demo=user.is_demo,
+        language=body.language,
+    )
 
 
 async def _seed_other_demo_workspaces(user_id: uuid.UUID, suffix: str) -> None:

@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
-import { api } from "./api";
+import { api, post } from "./api";
+import { getLang } from "./i18n";
 import type { Approval, DocumentItem, Fact, Member, Meta, Plan, Workspace } from "./types";
 
 export function useWorkspaceId(): string {
@@ -55,4 +56,31 @@ export function useFacts(wsId: string) {
 
 export function useMembers(wsId: string) {
   return useQuery({ queryKey: ["members", wsId], queryFn: () => api<Member[]>(`/workspaces/${wsId}/members`), enabled: !!wsId, staleTime: 60_000 });
+}
+
+/** Machine translations of document text into the interface language (cached per workspace on the server).
+ * Only runs when the interface is Chinese and a model is available; otherwise returns no translations. */
+export function useTranslations(wsId: string, texts: string[], enabled = true) {
+  const { data: meta } = useMeta();
+  const target = getLang();
+  const unique = [...new Set(texts.filter((s) => s.trim()))];
+  const on = enabled && target === "zh" && !!meta?.llm_available && unique.length > 0 && !!wsId;
+  const q = useQuery({
+    queryKey: ["translations", wsId, target, unique],
+    enabled: on,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const out: Record<string, string | null> = {};
+      let available = true;
+      for (let i = 0; i < unique.length; i += 60) {
+        const chunk = unique.slice(i, i + 60);
+        const r = await post<{ translations: (string | null)[]; available: boolean }>(`/workspaces/${wsId}/translate`, { texts: chunk, lang: target });
+        available &&= r.available;
+        chunk.forEach((s, j) => { out[s] = r.translations[j] ?? null; });
+      }
+      return { map: out, available };
+    },
+  });
+  return { map: q.data?.map ?? {}, loading: on && q.isFetching, active: on, unavailable: q.data ? !q.data.available : false };
 }

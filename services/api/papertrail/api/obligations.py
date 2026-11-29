@@ -36,6 +36,7 @@ from papertrail.db.models import (
 )
 from papertrail.db.session import global_session, scoped_session
 from papertrail.digest.service import build_digest, render_html, render_text
+from papertrail.i18n import conflict_message, digest_headline
 from papertrail.planner.service import PlannedItem, build_plan, this_week
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["obligations"])
@@ -129,7 +130,10 @@ async def get_plan(
     return PlanOut(
         today=today,
         obligations=items,
-        conflicts=[ConflictOut(**c.__dict__) for c in plan.conflicts],
+        conflicts=[
+            ConflictOut(**{**c.__dict__, "message": conflict_message(c.message, access.user.language)})
+            for c in plan.conflicts
+        ],
         critical_path=plan.critical_path,
         focus=focus,
         engine=plan.engine,
@@ -146,17 +150,21 @@ async def get_digest(
     async with scoped_session(access.workspace_id) as s:
         plan = await build_plan(s, access.workspace_id, today)
     digest = build_digest(plan, horizon_days=horizon_days)
+    lang = access.user.language
     sections = DigestSectionsOut(
         overdue=[DigestItemOut(**item.__dict__) for item in digest.overdue],
         start_today=[DigestItemOut(**item.__dict__) for item in digest.start_today],
         due_this_week=[DigestItemOut(**item.__dict__) for item in digest.due_this_week],
-        conflicts=[ConflictOut(**c.__dict__) for c in digest.conflicts],
+        conflicts=[
+            ConflictOut(**{**c.__dict__, "message": conflict_message(c.message, lang)})
+            for c in digest.conflicts
+        ],
     )
     return DigestOut(
-        headline=digest.headline,
+        headline=digest_headline(digest.headline, lang),
         sections=sections,
-        text=render_text(digest),
-        html=render_html(digest),
+        text=render_text(digest, lang),
+        html=render_html(digest, lang),
     )
 
 
@@ -340,7 +348,10 @@ async def get_graph(access: WorkspaceDep) -> dict[str, object]:
     return {"nodes": nodes, "edges": edges}
 
 
-def ics_calendar(obligations: list[Obligation], tz: str, *, name: str | None = None) -> str:
+def ics_calendar(
+    obligations: list[Obligation], tz: str, *, name: str | None = None, titles: dict[str, str] | None = None
+) -> str:
+    """titles: optional display title per original title (e.g. "中文 · English" for a Chinese reader)."""
     now = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PaperTrail//EN", "CALSCALE:GREGORIAN"]
     if name:
@@ -349,7 +360,14 @@ def ics_calendar(obligations: list[Obligation], tz: str, *, name: str | None = N
     for o in obligations:
         if o.due_date is None:
             continue
-        title = o.title.replace("\\", "\\\\").replace(",", "\\,").replace(";", r"\;").replace("\n", " ")
+        title = (
+            (titles or {})
+            .get(o.title, o.title)
+            .replace("\\", "\\\\")
+            .replace(",", "\\,")
+            .replace(";", r"\;")
+            .replace("\n", " ")
+        )
         quote = (
             (o.evidence_quote or "")[:400]
             .replace("\\", "\\\\")
