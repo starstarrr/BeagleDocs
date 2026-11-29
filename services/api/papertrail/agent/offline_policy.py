@@ -22,8 +22,22 @@ _INTENTS: list[tuple[re.Pattern[str], list[tuple[str, dict[str, object]]]]] = [
         [("plan_next_steps", {"days": 30})],
     ),
     (
+        re.compile(
+            r"no owner|unassigned|not assigned|nobody owns|who owns|without an? owner|没人负责|负责人", re.I
+        ),
+        [("list_obligations", {"kind": "any", "assignee": "unassigned"})],
+    ),
+    (
+        re.compile(r"assigned to me|my tasks|i own|我负责", re.I),
+        [("list_obligations", {"kind": "any", "assignee": "me"})],
+    ),
+    (
+        re.compile(r"renew|auto-?renew|notice|cancel|terminat|lease|subscription|续约|续订|退租", re.I),
+        [("list_obligations", {"kind": "any", "assignee": "any"})],
+    ),
+    (
         re.compile(r"missing|still need|require|documents? (do )?i need|材料|还缺", re.I),
-        [("list_obligations", {"kind": "requirement"})],
+        [("list_obligations", {"kind": "requirement", "assignee": "any"})],
     ),
     (
         re.compile(
@@ -128,7 +142,14 @@ def compose(question: str, turn: list[Message]) -> str:
     if "plan_next_steps" in by_tool:
         parts.append("**What to focus on**\n" + _bulletize(by_tool["plan_next_steps"]))
     if "list_obligations" in by_tool:
-        parts.append("**Requirements found in your documents**\n" + _bulletize(by_tool["list_obligations"]))
+        listed = by_tool["list_obligations"]
+        head, _, rest = listed.partition("\n")
+        if head.endswith(":"):
+            parts.append(f"**{head[:-1]}**\n" + _bulletize(rest))
+        elif head.endswith("none."):
+            parts.append(head.replace(": none.", ": none right now."))
+        else:
+            parts.append("**Requirements found in your documents**\n" + _bulletize(listed))
     if "analyze_conflicts" in by_tool and not by_tool["analyze_conflicts"].startswith("No conflicts"):
         parts.append("**Conflicts to fix**\n" + by_tool["analyze_conflicts"])
     elif "analyze_conflicts" in by_tool and "plan_next_steps" not in by_tool:

@@ -1,0 +1,13 @@
+From: StreamBox Billing <billing@streambox.example>
+To: Alex Rivera <alex.rivera@example.com>
+Date: {{D-3|email}}
+Subject: Your annual plan renews soon
+
+Hi Alex,
+
+Your StreamBox Premium annual plan renews automatically on {{D+40|long}} for $139.99.
+
+To cancel, you must turn off auto-renew at least 7 days before the renewal date.
+
+Enjoy the show,
+The StreamBox team

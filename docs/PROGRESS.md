@@ -2,6 +2,23 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Personal and Business packs completed
+
+- Notice periods: "60 days before the renewal date", "one month's notice before your tenancy ends" become a
+  deadline on the last day notice can be given (calendar months counted exactly, business days approximated). New
+  `notice_days` field shared by the rule extractor and the model schema; the date may come from a nearby sentence
+  (end/expiry dates win over "renew by" dates).
+- Owners: `obligations.assignee_id` (migration 0004), PATCH accepts only workspace members, the plan returns owner
+  names, the agent's `list_obligations` filters `unassigned` / `me`, and the Today page has an owner picker in
+  shared workspaces plus an "Everything else open" list.
+- Demo: every visitor gets three workspaces (Student, Personal, Business) and a demo teammate in Business. The
+  Business documents carry their own infeasible chain (beta build -> two weeks of client testing -> final release).
+- Evals: `evals/packs/personal.json` and `business.json` (development sets): F1 1.0 / 1.0, dates 1.0, conflict
+  found; gates added. Held-out F1 0.778 -> 0.875 from a general rule (undated "renewal" headings are no longer
+  items). Caveat: the held-out documents were read during this work (to keep the new demo documents different),
+  so that number is less blind than before.
+- Titles: "File your GST/HST return", "Renew the certificate…", no dangling "is".
+
 ## 2026-11-29 — Live on Cloudflare; saving the free allowance
 
 - Azure now runs image `sha-05ca91d…` with `llm_provider=cloudflare`. Live demo: 18 deadlines, the

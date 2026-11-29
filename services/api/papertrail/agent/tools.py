@@ -18,7 +18,7 @@ from typing import Any, Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from papertrail.db.models import Approval, MemoryFact, Obligation
+from papertrail.db.models import Approval, MemoryFact, Obligation, User
 from papertrail.llm.types import ToolSpec
 from papertrail.planner.service import build_plan, this_week
 from papertrail.retrieval.service import search
@@ -48,6 +48,7 @@ class ToolContext:
     today: date
     sources: list[Source] = field(default_factory=list)
     approvals: list[dict[str, Any]] = field(default_factory=list)
+    owners: dict[uuid.UUID, tuple[uuid.UUID, str]] | None = None  # filled by list_obligations
 
     def add_source(self, **kw: Any) -> str:
         for s in self.sources:
@@ -108,6 +109,18 @@ async def _search(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     )
 
 
+async def _owners(ctx: ToolContext) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
+    """obligation id -> (assignee id, display name) for assigned obligations in this workspace."""
+    rows = (
+        await ctx.session.execute(
+            select(Obligation.id, User.id, User.display_name)
+            .join(User, User.id == Obligation.assignee_id)
+            .where(Obligation.workspace_id == ctx.workspace_id)
+        )
+    ).all()
+    return {r[0]: (r[1], r[2]) for r in rows}
+
+
 def _fmt_item(it: Any, ctx: ToolContext) -> str:
     label = ""
     if it.evidence_quote and it.document_id:
@@ -121,9 +134,11 @@ def _fmt_item(it: Any, ctx: ToolContext) -> str:
         label = f" [{label}]"
     due = it.due_date.isoformat() if it.due_date else "no date"
     start = f", start by {it.latest_start.isoformat()}" if it.latest_start else ""
+    owner = ctx.owners.get(it.id) if ctx.owners is not None else None
+    owner_txt = f" | owner {owner[1]}" if owner else (" | no owner" if ctx.owners is not None else "")
     return (
         f"- id={it.id} | {it.title} | {it.kind} | due {due}{start} | ~{it.duration_days}d work | "
-        f"risk {it.risk}{label}"
+        f"risk {it.risk}{owner_txt}{label}"
     )
 
 
@@ -144,12 +159,29 @@ async def _plan(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
 
 async def _list(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     kind = args.get("kind") or None
+    who = str(args.get("assignee") or "any").lower()
     plan = await build_plan(ctx.session, ctx.workspace_id, ctx.today)
-    items = [it for it in plan.items if kind in (None, "any") or it.kind == kind]
+    ctx.owners = await _owners(ctx)
+    items = [
+        it
+        for it in plan.items
+        if it.status == "open"
+        and (kind in (None, "any") or it.kind == kind)
+        and (
+            who == "any"
+            or (who == "unassigned" and it.id not in ctx.owners)
+            or (who == "me" and ctx.owners.get(it.id, (None, ""))[0] == ctx.user_id)
+        )
+    ]
+    head = {
+        "unassigned": "Open obligations without an owner:",
+        "me": "Open obligations assigned to you:",
+    }.get(who, "Open obligations:")
     if not items:
-        return ToolResult("No open obligations match.", "listed obligations: none")
+        return ToolResult(f"{head} none.", "listed obligations: none")
     return ToolResult(
-        _clip("\n".join(_fmt_item(it, ctx) for it in items[:30])), f"listed {len(items)} obligation(s)"
+        _clip(head + "\n" + "\n".join(_fmt_item(it, ctx) for it in items[:30])),
+        f"listed {len(items)} obligation(s)",
     )
 
 
@@ -305,9 +337,9 @@ TOOLS: list[Tool] = [
     Tool(
         ToolSpec(
             "list_obligations",
-            "List open obligations, optionally of one kind (deadline, requirement, "
-            "payment, renewal, appointment, task, any).",
-            _obj({"kind": {"type": "string"}}),
+            "List open obligations with their owner. kind: deadline, requirement, payment, renewal, "
+            "appointment, task or any. assignee: any, unassigned (nobody owns it yet) or me.",
+            _obj({"kind": {"type": "string"}, "assignee": {"type": "string"}}),
         ),
         "read",
         _list,

@@ -82,6 +82,8 @@ class ObligationOut(BaseModel):
     latest_start: date | None = None
     slack_days: int | None = None
     risk: str = "none"
+    assignee_id: uuid.UUID | None = None
+    assignee_name: str | None = None
     critical: bool = False
     depends_on: list[uuid.UUID] = []
 
@@ -91,6 +93,7 @@ class ObligationPatch(BaseModel):
     due_date: date | None = None
     duration_days: int | None = Field(default=None, ge=0, le=60)
     title: str | None = Field(default=None, min_length=1, max_length=300)
+    assignee_id: uuid.UUID | None = None  # send null to unassign; must be a member of the workspace
 
 
 class ObligationCreate(BaseModel):

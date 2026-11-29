@@ -1,0 +1,13 @@
+From: Dana Okafor <dana.okafor@harborhealth.example>
+To: Alex Rivera <alex@northwind.example>
+Date: {{D-1|email}}
+Subject: Beta build for the Harbor Analytics Program
+
+Hi Alex,
+
+Thanks for the update. Please send us the beta build by {{D+3|long}} so we can start testing.
+
+Our team needs at least two weeks to complete acceptance testing for the Harbor Analytics Program before we can sign off.
+
+Best,
+Dana

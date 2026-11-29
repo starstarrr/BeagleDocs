@@ -1,5 +1,7 @@
-"""Demo workspace: synthetic student documents with dates relative to the day the demo is created,
-so a judge always sees upcoming deadlines, a dependency conflict, an overloaded week and a duplicate."""
+"""Demo workspaces: synthetic documents with dates relative to the day the demo is created, so a visitor always
+sees upcoming deadlines. Student (the main demo): a dependency conflict, an overloaded week and a duplicate.
+Personal: bills, an auto-renewal and a lease notice period. Business: contracts with notice periods, a filing
+deadline and a client chain that cannot make its date."""
 
 from __future__ import annotations
 
@@ -27,6 +29,34 @@ ORDER = [
     "cpsc310_syllabus.md",
     "tuition_statement_forwarded.txt",
 ]
+PACK_FILES: dict[str, list[str]] = {
+    "student": ORDER,
+    "personal": [
+        "personal/apartment_lease.txt",
+        "personal/streaming_renewal.eml",
+        "personal/car_insurance.txt",
+        "personal/hydro_bill.txt",
+        "personal/passport_letter.txt",
+    ],
+    "business": [
+        "business/saas_agreement.txt",
+        "business/office_lease.md",
+        "business/vendor_invoice.txt",
+        "business/gst_reminder.txt",
+        "business/client_email.eml",
+        "business/statement_of_work.md",
+    ],
+}
+PACK_WORKSPACE = {
+    "student": "Demo: Alex's semester",
+    "personal": "Demo: Alex's household",
+    "business": "Demo: Northwind Studio",
+}
+PACK_FACT = {
+    "student": "I'm an international Computer Science student in my third year.",
+    "personal": "I rent an apartment and pay my own bills and insurance.",
+    "business": "I run Northwind Studio, a five-person design and software studio.",
+}
 
 
 def render(template: str, today: date) -> str:
@@ -41,12 +71,19 @@ def render(template: str, today: date) -> str:
     return _TOKEN.sub(sub, template)
 
 
-def rendered_fixtures(today: date) -> list[tuple[str, bytes]]:
-    return [(name, render((FIXTURES / name).read_text(encoding="utf-8"), today).encode()) for name in ORDER]
+def rendered_fixtures(today: date, pack: str = "student") -> list[tuple[str, bytes]]:
+    return [
+        (Path(name).name, render((FIXTURES / name).read_text(encoding="utf-8"), today).encode())
+        for name in PACK_FILES[pack]
+    ]
 
 
 async def seed_demo_workspace(
-    workspace_id: uuid.UUID, user_id: uuid.UUID, today: date | None = None, inline: bool = False
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    today: date | None = None,
+    inline: bool = False,
+    pack: str = "student",
 ) -> None:
     """inline=True ingests now (tests, evals); otherwise jobs are queued and the UI shows live progress."""
     today = today or datetime.now(UTC).date()
@@ -56,10 +93,10 @@ async def seed_demo_workspace(
             MemoryFact(
                 workspace_id=workspace_id,
                 source="user",
-                text="I'm an international Computer Science student in my third year.",
+                text=PACK_FACT[pack],
             )
         )
-        for name, data in rendered_fixtures(today):
+        for name, data in rendered_fixtures(today, pack):
             doc_id = uuid.uuid4()
             key = f"{workspace_id}/{doc_id}"
             mime = sniff(data, name)

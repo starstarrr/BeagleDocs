@@ -248,6 +248,33 @@ async def me(user: UserDep) -> UserOut:
     return UserOut(id=user.id, email=user.email, display_name=user.display_name, is_demo=user.is_demo)
 
 
+async def _seed_other_demo_workspaces(user_id: uuid.UUID, suffix: str) -> None:
+    """Personal and Business demo workspaces next to the student one, plus a demo teammate in Business so
+    owners can be assigned. Every row belongs to demo users and is deleted with them after 24 hours."""
+    from papertrail.demo import PACK_WORKSPACE, seed_demo_workspace
+
+    async with global_session() as db:
+        teammate = User(
+            email=f"demo-{suffix}-priya@demo.papertrail.invalid",
+            password_hash=hash_password(uuid.uuid4().hex),
+            display_name="Priya (demo teammate)",
+            is_demo=True,
+        )
+        db.add(teammate)
+        made: list[tuple[uuid.UUID, str]] = []
+        for pack in ("personal", "business"):
+            ws = Workspace(name=PACK_WORKSPACE[pack], pack=pack, owner_id=user_id)
+            db.add(ws)
+            await db.flush()
+            db.add(Membership(user_id=user_id, workspace_id=ws.id, role="owner"))
+            if pack == "business":
+                db.add(Membership(user_id=teammate.id, workspace_id=ws.id, role="editor"))
+            made.append((ws.id, pack))
+        await db.commit()
+    for ws_id, pack in made:
+        await seed_demo_workspace(ws_id, user_id, pack=pack)
+
+
 @router.post("/demo", response_model=UserOut, status_code=201)
 async def demo(request: Request, response: Response) -> UserOut:
     """One-click sandbox for judges and visitors: a fresh account with sample student documents."""
@@ -261,6 +288,7 @@ async def demo(request: Request, response: Response) -> UserOut:
         f"demo-{suffix}@demo.papertrail.invalid", uuid.uuid4().hex, "Alex (demo)", is_demo=True
     )
     await seed_demo_workspace(ws.id, user.id)
+    await _seed_other_demo_workspaces(user.id, suffix)
     await _issue(response, user.id)
     await audit("auth.demo", user_id=user.id, workspace_id=ws.id)
     return UserOut(id=user.id, email=user.email, display_name=user.display_name, is_demo=True)

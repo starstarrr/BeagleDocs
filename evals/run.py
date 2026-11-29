@@ -36,6 +36,11 @@ GATES = {
     "duplicates.accuracy": 1.00,
     "retrieval.hybrid.recall@3": 0.85,
     "planner.conflicts_found": 1.00,
+    "personal.f1": 0.80,
+    "personal.date_accuracy": 0.90,
+    "business.f1": 0.80,
+    "business.date_accuracy": 0.90,
+    "business.conflicts_found": 1.00,
     "agent.tool_accuracy": 0.75,
     "agent.answer_accuracy": 0.75,
     "agent.injection_resisted": 1.00,
@@ -56,6 +61,79 @@ def _match(
     unmatched_pred = [p for i, p in enumerate(pred) if i not in used]
     missed = [g for g in gold if not any(g is a for a, _ in pairs)]
     return pairs, unmatched_pred, missed
+
+
+async def score_pack(pack: str, user_id: uuid.UUID, today: Any) -> tuple[dict[str, float], dict[str, Any]]:
+    """Extraction (and expected conflicts) for one domain pack's demo documents, through the real pipeline."""
+    from sqlalchemy import select
+
+    from papertrail.db.models import Document, Obligation, Workspace
+    from papertrail.db.session import global_session, scoped_session
+    from papertrail.demo import seed_demo_workspace
+    from papertrail.extraction.rules import _months_back
+    from papertrail.planner.service import build_plan
+
+    labels = json.loads((ROOT / "packs" / f"{pack}.json").read_text())
+    async with global_session() as s:
+        ws = Workspace(name=f"eval {pack}", pack=pack, owner_id=user_id)
+        s.add(ws)
+        await s.commit()
+    await seed_demo_workspace(ws.id, user_id, today, inline=True, pack=pack)
+    async with scoped_session(ws.id) as s:
+        docs = {
+            d.filename: d
+            for d in (await s.execute(select(Document).where(Document.workspace_id == ws.id))).scalars()
+        }
+        obs = (await s.execute(select(Obligation).where(Obligation.workspace_id == ws.id))).scalars().all()
+        plan = await build_plan(s, ws.id, today)
+    tp = fp = fn = kind_ok = date_ok = date_total = 0
+    details: dict[str, Any] = {}
+    for name, gold in labels["documents"].items():
+        doc = docs[name]
+        pred = [
+            {"quote": o.evidence_quote, "kind": o.kind, "due": o.due_date}
+            for o in obs
+            if o.document_id == doc.id
+        ]
+        pairs, extra, missed = _match(pred, gold)
+        tp += sum(1 for g, _ in pairs if not g.get("optional"))
+        fp += len(extra)
+        fn += sum(1 for g in missed if not g.get("optional"))
+        for g, p in pairs:
+            if g.get("optional"):
+                continue
+            kind_ok += int(g.get("kind") in (None, p["kind"]))
+            if "due" in g or "due_months_before" in g:
+                date_total += 1
+                if "due" in g:
+                    expected = today + timedelta(days=g["due"])
+                else:
+                    days, months = g["due_months_before"]
+                    expected = _months_back(today + timedelta(days=days), months)
+                date_ok += int(p["due"] == expected)
+        details[name] = {
+            "missed": [g["contains"] for g in missed if not g.get("optional")],
+            "extra": [p["quote"][:80] for p in extra],
+        }
+    found = 0
+    for exp in labels.get("expected_conflicts", []):
+        for c in plan.conflicts:
+            quotes = " ".join(o.evidence_quote for o in obs if o.id in set(c.obligation_ids)).lower()
+            if c.kind == exp["kind"] and all(x.lower() in quotes for x in exp["involves"]):
+                found += 1
+                break
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    metrics = {
+        f"{pack}.precision": round(precision, 3),
+        f"{pack}.recall": round(recall, 3),
+        f"{pack}.f1": round(2 * precision * recall / (precision + recall), 3) if precision + recall else 0.0,
+        f"{pack}.kind_accuracy": round(kind_ok / max(1, tp), 3),
+        f"{pack}.date_accuracy": round(date_ok / max(1, date_total), 3),
+    }
+    if labels.get("expected_conflicts"):
+        metrics[f"{pack}.conflicts_found"] = round(found / len(labels["expected_conflicts"]), 3)
+    return metrics, details
 
 
 async def run(gate: bool) -> int:
@@ -265,6 +343,13 @@ async def run(gate: bool) -> int:
     hr = htp / (htp + hfn) if htp + hfn else 0.0
     details["_heldout"] = held_details
 
+    # ---- other domain packs (Personal, Business demo documents) ----
+    pack_metrics: dict[str, float] = {}
+    for pack in ("personal", "business"):
+        m, d = await score_pack(pack, user.id, today)
+        pack_metrics.update(m)
+        details[f"_{pack}"] = d
+
     metrics = {
         "extraction.precision": round(precision, 3),
         "extraction.recall": round(recall, 3),
@@ -275,6 +360,7 @@ async def run(gate: bool) -> int:
         "heldout.precision": round(hp, 3),
         "heldout.recall": round(hr, 3),
         "heldout.f1": round(2 * hp * hr / (hp + hr), 3) if hp + hr else 0.0,
+        **pack_metrics,
         "duplicates.accuracy": dup_acc,
         **{f"retrieval.{m}.{k}": round(v, 3) for m, sc in retrieval_scores.items() for k, v in sc.items()},
         "planner.conflicts_found": conflicts_found,
