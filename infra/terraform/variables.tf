@@ -29,9 +29,9 @@ variable "enable_openai" {
 }
 
 variable "openai_location" {
-  description = "Region for Azure OpenAI (may differ from the app region because of model availability)"
+  description = "Region for Azure OpenAI (GlobalStandard deployments). Azure for Students only allows a few regions (canadacentral, francecentral, westus2, norwayeast, belgiumcentral)"
   type        = string
-  default     = "canadaeast"
+  default     = "canadacentral"
 }
 
 variable "chat_model" {

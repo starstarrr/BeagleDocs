@@ -1,6 +1,6 @@
 # Copy to terraform.tfvars (git-ignored values!) or pass with -var. Never commit real secrets.
 location          = "canadacentral"
-openai_location   = "canadaeast"
+openai_location   = "canadacentral"
 image             = "ghcr.io/starstarrr/papertrail-api:latest"
 github_repository = "starstarrr/PaperTrail"
 # database_url    = "postgresql://..."   # pass via TF_VAR_database_url instead of writing it here
