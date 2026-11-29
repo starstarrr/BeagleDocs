@@ -61,3 +61,63 @@ variable "enable_ocr" {
   type        = bool
   default     = true
 }
+
+variable "public_base_url" {
+  description = "Public address of the site (links in emails, Gmail redirect, calendar feed). Empty = the API's Container Apps address"
+  type        = string
+  default     = ""
+}
+
+variable "llm_provider" {
+  description = "offline | azure_openai | anthropic. Empty = azure_openai when enable_openai, else anthropic when a key is set, else offline"
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "offline", "azure_openai", "anthropic"], var.llm_provider)
+    error_message = "llm_provider must be empty, offline, azure_openai or anthropic."
+  }
+}
+
+variable "anthropic_api_key" {
+  description = "Claude API key (optional), stored in Key Vault. Pass with TF_VAR_anthropic_api_key"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "anthropic_model" {
+  description = "Claude model when llm_provider is anthropic (claude-haiku-5-5 is cheap, claude-opus-5-5 is strongest)"
+  type        = string
+  default     = "claude-haiku-5-5"
+}
+
+variable "google_client_id" {
+  description = "Google OAuth Web client id for Gmail import (optional; empty hides Connect Gmail)"
+  type        = string
+  default     = ""
+}
+
+variable "google_client_secret" {
+  description = "Google OAuth client secret, stored in Key Vault. Pass with TF_VAR_google_client_secret"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "smtp" {
+  description = "SMTP for password reset and reminder emails (optional; empty host = mail is only logged)"
+  type = object({
+    host     = string
+    port     = number
+    username = string
+    from     = string
+  })
+  default = { host = "", port = 587, username = "", from = "PaperTrail <no-reply@papertrail.invalid>" }
+}
+
+variable "smtp_password" {
+  description = "SMTP password or API key, stored in Key Vault. Pass with TF_VAR_smtp_password"
+  type        = string
+  default     = ""
+  sensitive   = true
+}

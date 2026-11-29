@@ -27,10 +27,21 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
 - [ ] **Database: Prisma Postgres** (your $10 plan). Create a database and run `CREATE EXTENSION IF NOT EXISTS vector;`.
       Copy the connection string (starts with `postgres://` or `postgresql://`; append `?sslmode=require` if not present).
 - [ ] **Pick a host:**
-  - **Azure (recommended for the resume):** activate **Azure for Students** ($100 credit, no card). Install the Azure
-    CLI (`brew install azure-cli`) and Terraform (`brew install terraform`), run `az login`, then tell me. I'll run
-    `terraform apply` with you. If Azure OpenAI quota is not available on the student subscription, set
-    `enable_openai = false` (the app then runs offline or on Claude).
+  - **Azure (recommended for the resume):** activate **Azure for Students** ($100 credit, no card). Install the
+    tools (Homebrew's own `terraform` is frozen at 1.5, too old, so use HashiCorp's tap):
+    `brew install azure-cli hashicorp/tap/terraform`, then `az login`. Then, in `infra/terraform`:
+    ```bash
+    export TF_VAR_database_url='postgresql://...?sslmode=require'   # Prisma Postgres
+    export TF_VAR_anthropic_api_key='...'       # optional: only if you use Claude
+    export TF_VAR_google_client_secret='...'    # optional: Gmail import (also set google_client_id)
+    terraform init && terraform plan            # read the plan, then:
+    terraform apply
+    ```
+    Optional non-secret settings (`public_base_url`, `enable_openai`, `llm_provider`, `google_client_id`, `smtp`)
+    go in `terraform.tfvars`; see `terraform.tfvars.example`. Secrets only as `TF_VAR_*`, never in files. The
+    output `public_base_url` is the address to register as the Google redirect URI
+    (`<public_base_url>/api/connections/google/callback`). If Azure OpenAI quota is not available on the student
+    subscription, set `enable_openai = false`: the app then uses Claude when a key is set, otherwise offline.
   - **Render (fastest):** New → Blueprint → this repo (`render.yaml`). Set `PAPERTRAIL_DATABASE_URL`. Your $7
     plan covers one starter service, enough for the judges.
 - [ ] **Model provider** (pick one; the app works without one in offline mode):

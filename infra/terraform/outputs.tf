@@ -26,3 +26,12 @@ output "tenant_id" {
 output "subscription_id" {
   value = data.azurerm_client_config.current.subscription_id
 }
+
+output "public_base_url" {
+  description = "Use this for the Google OAuth redirect URI: <public_base_url>/api/connections/google/callback"
+  value       = local.public_base_url
+}
+
+output "llm_provider" {
+  value = local.llm_provider
+}
