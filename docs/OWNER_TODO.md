@@ -16,11 +16,9 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
 - [ ] **Request the 4,000 free Kiro credits** (Credit Request Form on the Devpost page) **before Dec 1, 12:00 PM PT**.
 - [ ] **Register on Devpost** (kiroween.devpost.com). Category: **Frankenstein**; also tick **Best Student
       Project** (needs LinkedIn, student email, year, degree, school).
-- [ ] **Push and open a PR:** `git push -u origin feat/foundation`, then a PR into `main` so CI runs for the first
-      time. The Docker build and Terraform validate have never run (no Docker daemon or Terraform locally), so
-      expect to fix small things there.
-- [ ] **Make the repo public** and confirm GitHub shows **MIT** in the About box (the rules require a detected
-      open-source license). Keep `.kiro/` committed (it is, and it is not in `.gitignore`).
+- [x] **Push and open a PR:** `feat/foundation` merged into `main` as PR #1 (Nov 28); CI runs on every PR.
+- [x] **Make the repo public:** public, and GitHub detects the **MIT** license. Keep `.kiro/` committed (it is,
+      and it is not in `.gitignore`).
 
 ## 2. Accounts and keys (for the hosted demo URL)
 
