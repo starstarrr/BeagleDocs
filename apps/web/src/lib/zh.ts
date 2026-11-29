@@ -79,7 +79,6 @@ export const ZH: Record<string, string> = {
   "Connections": "关系图",
   "About me": "关于我",
   "Settings": "设置",
-  "Sign in to PaperTrail": "登录 PaperTrail",
   "Create your PaperTrail account": "创建 PaperTrail 账号",
   "Name": "名字",
   "Email": "邮箱",

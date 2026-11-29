@@ -34,6 +34,7 @@ from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError
 from papertrail.core.ratelimit import api_limiter
 from papertrail.core.security import constant_time_equals
+from papertrail.core.static_types import static_media_type
 from papertrail.db.session import dispose, global_session
 from papertrail.llm.gateway import get_gateway
 from papertrail.observability import request_id_var, setup
@@ -213,7 +214,7 @@ def create_app() -> FastAPI:
                 return _error(404, "not_found", "Not found", request_id_var.get())
             candidate = (WEB_DIST / path).resolve()
             if path and candidate.is_file() and candidate.is_relative_to(WEB_DIST):
-                return FileResponse(candidate)
+                return FileResponse(candidate, media_type=static_media_type(candidate))
             return FileResponse(WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
