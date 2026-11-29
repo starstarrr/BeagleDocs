@@ -39,10 +39,32 @@ of git). Its choices are *dealt* by its scripts, not picked by taste; each deal 
 | `layout/check.mjs` on the built landing at 1440x900, 1024x768, 820x1180, 768x1024, 390x844 | no findings at any size |
 | `perf.mjs` on the built landing | every row PASS except “broken requests” to `/api`, expected because the static harness has no backend (in production the API serves the page from the same origin): 186 KiB total, LCP ~112 ms, layout shift 0, no long tasks |
 
-`consistency.mjs` was first run on 2026-11-29 (against the Vite dev server, widths 1440/1024/820/768/390): 140 FAIL
-and 75 WARN, all on the landing's section structure (most: `container-edges` 33, `section-height` 19, `split-pair`
-14, `one-section` 13, `no-visual` 11). None involve the mark or the illustrations. Not yet worked through; the
-finish gate (`gate.mjs`) is armed for the dev server URL but has not been run.
+### Second pass (2026-11-29): consistency checker and finish gate
+
+`consistency.mjs` on the Vite dev server first found 140 FAIL / 75 WARN on the landing's structure. The pass brought
+the landing onto the kit's own system rules:
+
+- One container: `.wrap` is `min(100% - 2 × gutter, 1280px)` with no padding (gutter 24 / 64 / 80px for phone /
+  tablet / desktop), so every section, the nav and the footer share the same left and right lines.
+- A stack of screens: every section is one or two screens tall per width (`--h`, `--ht`, `--hm`), padded 120/72px
+  (96/48 on a phone), its h2 first; two-screen phone sections split into two groups (`.g2m`).
+- Splits start their right column on one line (6 of 12 columns) and are top-aligned.
+- The word-highlight moment now runs on the kit's own `moments.js` (copied unchanged to `public/assets/moments`,
+  started through `public/moments-bridge.js`) instead of a React port, so its scroll scrub is the dealt moment.
+- One button: the large size is the same shape and fill as the nav's; the closing section is one ground
+  (`footer.closing` on the sunk ground) instead of a band inside a section.
+- Pictures are marked as pictures (`data-ui`, `data-diagram`, `role="img"` with a description) instead of
+  `aria-hidden`; the agent cards show their UI without a box inside a box; the diagram has a pause button.
+- Questions has a picture (the sorting illustration); headings name a thing ("Does BeagleDocs send…", "Can I share my
+  deadlines…"); the share tags gained `og:image` (`/brand/og.jpg`).
+
+Result: `GATE: PASS` (round 2 of 3) with two waivers in `apps/web/.taste-skill/waivers.json`: `div#root` (React's
+mount point) and one-heading on the product heading (its partner is a number inside the hero's drawn collage). The
+full run at five widths ends at 19 FAIL, all at 820 and 768 or the two waivers: the hero collage's overlapping pieces
+are not on the container lines (a collage is drawn that way), and the footer and conflicts sections at 820/768
+were tuned after that run. `layout/check.mjs`: no findings at 1440, 1024, 820, 768, 390. `perf.mjs` on the built
+page: LCP 112 ms, layout shift 0, no blocking time, 238 KiB; its one FAIL is the expected 401 from `/api/auth/me`
+for a signed-out visitor.
 
 ## Brand illustrations
 

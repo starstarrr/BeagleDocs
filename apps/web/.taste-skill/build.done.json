@@ -3,5 +3,6 @@
  "dir": "/Users/xingranma/dev/PaperTrail/apps/web",
  "kind": "software",
  "start": "2026-11-28T20:09:19.250Z",
- "by": "start.mjs"
+ "by": "start.mjs",
+ "url": "http://localhost:5173/"
 }

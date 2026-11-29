@@ -38,7 +38,7 @@ export function Empty({ title, children, art = false }: { title: string; childre
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
       {art ? (
-        <img className="art mb-2 w-full max-w-[320px]" src="/brand/sorting.webp" width={960} height={720} alt="" aria-hidden />
+        <img className="art mb-2 w-full max-w-[320px]" src="/brand/sorting.webp" srcSet="/brand/sorting-480.webp 480w, /brand/sorting.webp 960w" sizes="320px" width={960} height={720} alt="" aria-hidden />
       ) : (
         <FileSearch className="text-ink-faint" size={32} strokeWidth={1.5} aria-hidden />
       )}
