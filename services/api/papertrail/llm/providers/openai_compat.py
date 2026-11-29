@@ -33,10 +33,19 @@ class OpenAICompatProvider:
     def extra_body(self) -> dict[str, Any]:
         return {}
 
+    @staticmethod
+    def quota_exhausted(body: object) -> bool:
+        """True when a 429 body means the allowance is gone until a reset, not a short rate limit."""
+        return False
+
     async def _call(self, coro: Any) -> Any:
         try:
             return await coro
         except openai.RateLimitError as e:
+            if self.quota_exhausted(e.body):
+                raise UpstreamError(
+                    f"{self.label} daily allowance used up", code="llm_quota_exhausted"
+                ) from e
             raise UpstreamError(f"{self.label} rate limit reached", code="llm_rate_limited") from e
         except openai.APIStatusError as e:
             raise UpstreamError(f"{self.label} error {e.status_code}", code="llm_error") from e
