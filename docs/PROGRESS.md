@@ -2,6 +2,14 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Dependency updates (replaces Dependabot PRs #2, #5, #9-#13)
+
+- Taken: uvicorn 0.55, SQLAlchemy 2.1.9, hatchling >=1.33, scikit-build-core 1.x + pybind11 3.x for the C++ engine
+  (rebuilt; 22 C++ tests and the engine-parity property tests pass), jsdom 31, Node 26 in the image and CI.
+- Not taken: TypeScript 7 (typescript-eslint does not support it yet; it type-checks and builds fine) and Python
+  3.15 (requires-python is <3.14). Dependabot now ignores both until those pins move.
+- Checks: 172 Python tests, web lint/types/tests/build, evals unchanged, no migration drift.
+
 ## 2026-11-29 — Personal and Business packs completed
 
 - Notice periods: "60 days before the renewal date", "one month's notice before your tenancy ends" become a
