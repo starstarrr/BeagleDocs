@@ -2,6 +2,32 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Cloudflare Workers AI provider, tested live
+
+- New provider over Workers AI's OpenAI-compatible endpoint (`@cf/openai/gpt-oss-120b`, reasoning low). Chat, tool
+  calls and JSON-schema output verified against the real API.
+- Live testing found and fixed: Workers AI rejects `content: null` on tool-only assistant turns (every agent call
+  failed and fell back offline); citations written as 【S1】 / [ S1 ] / [S1, S2] (now normalized); wrong `kind`
+  labels (kind definitions added to the extraction prompt: 0.54 -> 0.81-0.88).
+- Rule backstop after model extraction: items, entities and dependencies the model missed (a referee's lead time,
+  consistent program names) are merged in, so the cross-document conflict is found again.
+- Older bug fixed on the way: `strict_schema` stripped fields named `title`, so strict structured output could
+  never validate for Claude or Azure OpenAI either.
+- Evals (two Cloudflare runs vs offline): extraction F1 1.0 / 0.97, conflict found 1.0, agent answers 0.75 / 1.0,
+  injection resisted, held-out F1 0.778 (same as offline). Report: `evals/reports/cloudflare.md`.
+
+## 2026-11-28 — First Azure deployment (Azure for Students + Prisma Postgres)
+
+- Prisma Postgres (US East): migrations applied, pgvector 0.8.1. Its login is a restricted superuser that cannot
+  create roles and bypasses RLS; documented in SECURITY.md open items (server-side checks still apply).
+- Terraform applied in canadacentral: Container Apps (API scales to zero, worker always on), Key Vault, Blob
+  Storage, Document Intelligence F0, Log Analytics + App Insights, managed identity and role assignments.
+- Azure for Students limits: only 5 regions allowed; no Azure OpenAI quota (`enable_openai = false`, app runs
+  offline until a Claude key is set); UBC's tenant blocks app registrations, so no GitHub OIDC deploy identity.
+- New Container Apps environments are "Express", which rejects Key Vault secret references: secrets now go in as
+  Container Apps secrets.
+- Live check found the async Azure SDK needs `aiohttp` (added, with a test); needs a new image to take effect.
+
 ## 2026-11-28 — Night 2: Gmail import and calendar subscription (branch `feat/gmail-and-calendar`)
 
 - Gmail import: Google OAuth (code + PKCE), read-only scope, refresh tokens encrypted with AES-256-GCM

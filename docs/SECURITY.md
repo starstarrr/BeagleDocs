@@ -62,6 +62,12 @@ automatically; **Open** = not done.
 4. No independent penetration test. Before real users: review DAST results, add account deletion UI and a
    privacy policy that names the model provider.
 5. Refresh-token cleanup job (expired rows) not scheduled yet.
+6. **Prisma Postgres bypasses RLS in production.** Its only login is a "restricted superuser": it cannot create
+   a separate non-superuser role, and superusers bypass row-level security even with `FORCE` (checked on
+   2026-11-28 with a deny-all policy on a temporary table). Tenant isolation there rests on the server-side
+   membership checks (tested). RLS is enforced in CI and local tests, which run as a non-superuser role. To get
+   both layers in production, use a Postgres that allows a separate app role (for example Azure Database for
+   PostgreSQL Flexible Server) and point `PAPERTRAIL_DATABASE_URL` at that role.
 
 ## Incident response (short form)
 

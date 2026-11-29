@@ -81,7 +81,7 @@ resource "azurerm_key_vault" "main" {
   resource_group_name        = azurerm_resource_group.main.name
   tenant_id                  = data.azurerm_client_config.current.tenant_id
   sku_name                   = "standard"
-  enable_rbac_authorization  = true
+  rbac_authorization_enabled = true
   purge_protection_enabled   = false
   soft_delete_retention_days = 7
   tags                       = local.tags
@@ -114,6 +114,31 @@ resource "azurerm_key_vault_secret" "database_url" {
 resource "azurerm_key_vault_secret" "secret_key" {
   name         = "secret-key"
   value        = random_password.secret_key.result
+  key_vault_id = azurerm_key_vault.main.id
+  depends_on   = [azurerm_role_assignment.kv_admin_deployer]
+}
+
+# Optional secrets: created only when a value is passed. Whether a value is set is not secret; the value is.
+locals {
+  optional_secret_values = {
+    "anthropic-api-key"    = var.anthropic_api_key
+    "google-client-secret" = var.google_client_secret
+    "smtp-password"        = var.smtp_password
+    "cloudflare-api-token" = var.cloudflare_api_token
+  }
+  optional_secret_env = {
+    "anthropic-api-key"    = "PAPERTRAIL_ANTHROPIC_API_KEY"
+    "google-client-secret" = "PAPERTRAIL_GOOGLE_CLIENT_SECRET"
+    "smtp-password"        = "PAPERTRAIL_SMTP_PASSWORD"
+    "cloudflare-api-token" = "PAPERTRAIL_CLOUDFLARE_API_TOKEN"
+  }
+  optional_secrets = toset([for k, v in local.optional_secret_values : k if nonsensitive(v != "")])
+}
+
+resource "azurerm_key_vault_secret" "optional" {
+  for_each     = local.optional_secrets
+  name         = each.key
+  value        = local.optional_secret_values[each.key]
   key_vault_id = azurerm_key_vault.main.id
   depends_on   = [azurerm_role_assignment.kv_admin_deployer]
 }
@@ -197,9 +222,23 @@ resource "azurerm_container_app_environment" "main" {
   resource_group_name        = azurerm_resource_group.main.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
   tags                       = local.tags
+
+  lifecycle {
+    # Azure adds a "Consumption" workload profile to new (Express) environments by itself
+    ignore_changes = [workload_profile]
+  }
 }
 
 locals {
+  # The API's address is known before the app exists (name + environment domain), so no dependency cycle.
+  public_base_url = var.public_base_url != "" ? trimsuffix(var.public_base_url, "/") : "https://${var.name}-api.${azurerm_container_app_environment.main.default_domain}"
+  llm_provider = var.llm_provider != "" ? var.llm_provider : (
+    var.enable_openai ? "azure_openai" : (
+      nonsensitive(var.anthropic_api_key != "") ? "anthropic" : (
+        nonsensitive(var.cloudflare_api_token != "") && var.cloudflare_account_id != "" ? "cloudflare" : "offline"
+      )
+    )
+  )
   common_env = merge(
     {
       PAPERTRAIL_ENV                       = "prod"
@@ -209,8 +248,22 @@ locals {
       PAPERTRAIL_AZURE_STORAGE_CONTAINER   = azurerm_storage_container.docs.name
       PAPERTRAIL_GLOBAL_DAILY_USD_CAP      = tostring(var.global_daily_usd_cap)
       AZURE_CLIENT_ID                      = azurerm_user_assigned_identity.app.client_id
-      PAPERTRAIL_LLM_PROVIDER              = var.enable_openai ? "azure_openai" : "offline"
+      PAPERTRAIL_LLM_PROVIDER              = local.llm_provider
+      PAPERTRAIL_ANTHROPIC_MODEL           = var.anthropic_model
+      PAPERTRAIL_PUBLIC_BASE_URL           = local.public_base_url
     },
+    var.google_client_id != "" ? { PAPERTRAIL_GOOGLE_CLIENT_ID = var.google_client_id } : {},
+    var.cloudflare_account_id != "" ? {
+      PAPERTRAIL_CLOUDFLARE_ACCOUNT_ID = var.cloudflare_account_id
+      PAPERTRAIL_CLOUDFLARE_MODEL      = var.cloudflare_model
+    } : {},
+    var.smtp.host != "" ? {
+      PAPERTRAIL_EMAIL_BACKEND = "smtp"
+      PAPERTRAIL_SMTP_HOST     = var.smtp.host
+      PAPERTRAIL_SMTP_PORT     = tostring(var.smtp.port)
+      PAPERTRAIL_SMTP_USERNAME = var.smtp.username
+      PAPERTRAIL_EMAIL_FROM    = var.smtp.from
+    } : {},
     var.enable_ocr ? { PAPERTRAIL_DOCINTEL_ENDPOINT = azurerm_cognitive_account.docintel[0].endpoint } : {},
     var.enable_openai ? {
       PAPERTRAIL_AZURE_OPENAI_ENDPOINT             = azurerm_cognitive_account.openai[0].endpoint
@@ -232,15 +285,23 @@ resource "azurerm_container_app" "api" {
     identity_ids = [azurerm_user_assigned_identity.app.id]
   }
 
+  # Container Apps "Express" environments (what new subscriptions get) reject Key Vault references
+  # (ExpressKeyVaultSecretsNotSupported), so values are passed as Container Apps secrets: encrypted at rest,
+  # never plain env values. Key Vault keeps the canonical copy.
   secret {
-    name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "database-url"
+    value = var.database_url
   }
   secret {
-    name                = "secret-key"
-    key_vault_secret_id = azurerm_key_vault_secret.secret_key.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "secret-key"
+    value = random_password.secret_key.result
+  }
+  dynamic "secret" {
+    for_each = local.optional_secrets
+    content {
+      name  = secret.value
+      value = local.optional_secret_values[secret.value]
+    }
   }
   secret {
     name  = "appinsights"
@@ -284,6 +345,13 @@ resource "azurerm_container_app" "api" {
         name        = "PAPERTRAIL_SECRET_KEY"
         secret_name = "secret-key"
       }
+      dynamic "env" {
+        for_each = local.optional_secrets
+        content {
+          name        = local.optional_secret_env[env.value]
+          secret_name = env.value
+        }
+      }
       env {
         name        = "PAPERTRAIL_APPLICATIONINSIGHTS_CONNECTION_STRING"
         secret_name = "appinsights"
@@ -314,15 +382,23 @@ resource "azurerm_container_app" "worker" {
     type         = "UserAssigned"
     identity_ids = [azurerm_user_assigned_identity.app.id]
   }
+  # Container Apps "Express" environments (what new subscriptions get) reject Key Vault references
+  # (ExpressKeyVaultSecretsNotSupported), so values are passed as Container Apps secrets: encrypted at rest,
+  # never plain env values. Key Vault keeps the canonical copy.
   secret {
-    name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "database-url"
+    value = var.database_url
   }
   secret {
-    name                = "secret-key"
-    key_vault_secret_id = azurerm_key_vault_secret.secret_key.versionless_id
-    identity            = azurerm_user_assigned_identity.app.id
+    name  = "secret-key"
+    value = random_password.secret_key.result
+  }
+  dynamic "secret" {
+    for_each = local.optional_secrets
+    content {
+      name  = secret.value
+      value = local.optional_secret_values[secret.value]
+    }
   }
 
   template {
@@ -348,6 +424,13 @@ resource "azurerm_container_app" "worker" {
       env {
         name        = "PAPERTRAIL_SECRET_KEY"
         secret_name = "secret-key"
+      }
+      dynamic "env" {
+        for_each = local.optional_secrets
+        content {
+          name        = local.optional_secret_env[env.value]
+          secret_name = env.value
+        }
       }
     }
   }

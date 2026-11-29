@@ -10,6 +10,9 @@ PRICES: dict[str, tuple[float, float]] = {
     "gpt-4o": (2.50, 10.00),
     "gpt-4.1-mini": (0.40, 1.60),
     "text-embedding-3-small": (0.02, 0.0),
+    # Cloudflare Workers AI list prices (10,000 neurons a day are free; the cap counts list price regardless)
+    "@cf/openai/gpt-oss-120b": (0.35, 0.75),
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": (0.293, 2.253),
     "offline": (0.0, 0.0),
     "docintel-read": (1.50, 0.0),  # $1.50 per 1,000 pages, logged as 1,000 tokens per page
 }

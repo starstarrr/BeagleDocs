@@ -29,9 +29,9 @@ variable "enable_openai" {
 }
 
 variable "openai_location" {
-  description = "Region for Azure OpenAI (may differ from the app region because of model availability)"
+  description = "Region for Azure OpenAI (GlobalStandard deployments). Azure for Students only allows a few regions (canadacentral, francecentral, westus2, norwayeast, belgiumcentral)"
   type        = string
-  default     = "canadaeast"
+  default     = "canadacentral"
 }
 
 variable "chat_model" {
@@ -60,4 +60,83 @@ variable "enable_ocr" {
   description = "Create an Azure AI Document Intelligence account for OCR of scans and photos (F0 free tier: 500 pages/month)"
   type        = bool
   default     = true
+}
+
+variable "public_base_url" {
+  description = "Public address of the site (links in emails, Gmail redirect, calendar feed). Empty = the API's Container Apps address"
+  type        = string
+  default     = ""
+}
+
+variable "llm_provider" {
+  description = "offline | azure_openai | anthropic | cloudflare. Empty = azure_openai when enable_openai, else anthropic when a key is set, else cloudflare when a token is set, else offline"
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "offline", "azure_openai", "anthropic", "cloudflare"], var.llm_provider)
+    error_message = "llm_provider must be empty, offline, azure_openai, anthropic or cloudflare."
+  }
+}
+
+variable "anthropic_api_key" {
+  description = "Claude API key (optional), stored in Key Vault. Pass with TF_VAR_anthropic_api_key"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "anthropic_model" {
+  description = "Claude model when llm_provider is anthropic (claude-haiku-5-5 is cheap, claude-opus-5-5 is strongest)"
+  type        = string
+  default     = "claude-haiku-5-5"
+}
+
+variable "google_client_id" {
+  description = "Google OAuth Web client id for Gmail import (optional; empty hides Connect Gmail)"
+  type        = string
+  default     = ""
+}
+
+variable "google_client_secret" {
+  description = "Google OAuth client secret, stored in Key Vault. Pass with TF_VAR_google_client_secret"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "smtp" {
+  description = "SMTP for password reset and reminder emails (optional; empty host = mail is only logged)"
+  type = object({
+    host     = string
+    port     = number
+    username = string
+    from     = string
+  })
+  default = { host = "", port = 587, username = "", from = "PaperTrail <no-reply@papertrail.invalid>" }
+}
+
+variable "smtp_password" {
+  description = "SMTP password or API key, stored in Key Vault. Pass with TF_VAR_smtp_password"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "cloudflare_account_id" {
+  description = "Cloudflare account id for Workers AI (not secret; it is in the dashboard URL)"
+  type        = string
+  default     = ""
+}
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API token with Workers AI Read + Edit, stored as a secret. Pass with TF_VAR_cloudflare_api_token"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "cloudflare_model" {
+  description = "Workers AI chat model"
+  type        = string
+  default     = "@cf/openai/gpt-oss-120b"
 }

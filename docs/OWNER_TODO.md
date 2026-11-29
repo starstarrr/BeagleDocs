@@ -27,10 +27,21 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
 - [ ] **Database: Prisma Postgres** (your $10 plan). Create a database and run `CREATE EXTENSION IF NOT EXISTS vector;`.
       Copy the connection string (starts with `postgres://` or `postgresql://`; append `?sslmode=require` if not present).
 - [ ] **Pick a host:**
-  - **Azure (recommended for the resume):** activate **Azure for Students** ($100 credit, no card). Install the Azure
-    CLI (`brew install azure-cli`) and Terraform (`brew install terraform`), run `az login`, then tell me. I'll run
-    `terraform apply` with you. If Azure OpenAI quota is not available on the student subscription, set
-    `enable_openai = false` (the app then runs offline or on Claude).
+  - **Azure (recommended for the resume):** activate **Azure for Students** ($100 credit, no card). Install the
+    tools (Homebrew's own `terraform` is frozen at 1.5, too old, so use HashiCorp's tap):
+    `brew install azure-cli hashicorp/tap/terraform`, then `az login`. Then, in `infra/terraform`:
+    ```bash
+    export TF_VAR_database_url='postgresql://...?sslmode=require'   # Prisma Postgres
+    export TF_VAR_anthropic_api_key='...'       # optional: only if you use Claude
+    export TF_VAR_google_client_secret='...'    # optional: Gmail import (also set google_client_id)
+    terraform init && terraform plan            # read the plan, then:
+    terraform apply
+    ```
+    Optional non-secret settings (`public_base_url`, `enable_openai`, `llm_provider`, `google_client_id`, `smtp`)
+    go in `terraform.tfvars`; see `terraform.tfvars.example`. Secrets only as `TF_VAR_*`, never in files. The
+    output `public_base_url` is the address to register as the Google redirect URI
+    (`<public_base_url>/api/connections/google/callback`). If Azure OpenAI quota is not available on the student
+    subscription, set `enable_openai = false`: the app then uses Claude when a key is set, otherwise offline.
   - **Render (fastest):** New → Blueprint → this repo (`render.yaml`). Set `PAPERTRAIL_DATABASE_URL`. Your $7
     plan covers one starter service, enough for the judges.
 - [ ] **Model provider** (pick one; the app works without one in offline mode):
@@ -38,6 +49,11 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
   - an Anthropic API key → set `PAPERTRAIL_LLM_PROVIDER=anthropic` and `PAPERTRAIL_ANTHROPIC_API_KEY`. The default
     model is `claude-opus-5-5` ($4/$20 per M tokens); set `PAPERTRAIL_ANTHROPIC_MODEL=claude-haiku-5-5`
     ($0.10/$0.50) if cost matters more than quality. Server-side refusal fallbacks are enabled for Opus.
+  - or **Cloudflare Workers AI** (free: 10,000 neurons a day; default model `@cf/openai/gpt-oss-120b`):
+    dashboard → AI → Workers AI → Use REST API → **Create a Workers AI API Token**. Save it with
+    `read -s` into `~/.config/papertrail/cloudflare_token` (never in chat or git), then deploy with
+    `cloudflare_account_id` in `terraform.tfvars` and `TF_VAR_cloudflare_api_token`. Locally:
+    `PAPERTRAIL_LLM_PROVIDER=cloudflare`, `PAPERTRAIL_CLOUDFLARE_ACCOUNT_ID`, `PAPERTRAIL_CLOUDFLARE_API_TOKEN`.
   - Either way the gateway enforces `PAPERTRAIL_GLOBAL_DAILY_USD_CAP` (default $5/day).
 - [ ] **Email (password reset + morning reminders):** without this, mail is only logged. Any SMTP provider works,
       for example Resend (free tier) or Azure Communication Services. Set on the host:
