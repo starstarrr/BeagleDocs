@@ -1,0 +1,3 @@
+# False positives, one gitleaks fingerprint per line, each with its reason.
+# The image tag sha-<git commit id> in the 2026-11-29 progress entry is the merge commit of PR #23, not a secret.
+a110a5b2956aaa59cf95ed8bbceec5ca96c2de0f:docs/PROGRESS.md:generic-api-key:10
