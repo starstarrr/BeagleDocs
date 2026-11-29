@@ -23,7 +23,9 @@ RUN uv sync --frozen --no-dev --package papertrail --extra azure --extra llm --e
 
 FROM python:3.12-slim-bookworm AS runtime
 # Pick up Debian security fixes released after the base image was built (Trivy fails the build otherwise).
-RUN apt-get update && apt-get -y upgrade --no-install-recommends && rm -rf /var/lib/apt/lists/*
+# CI passes today's date so the build cache cannot keep a stale upgrade layer for more than a day.
+ARG SECURITY_REFRESH=unset
+RUN echo "security refresh: ${SECURITY_REFRESH}" && apt-get update && apt-get -y upgrade --no-install-recommends && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --home /app --no-create-home app
 WORKDIR /app/services/api
 COPY --from=build /app/.venv /app/.venv

@@ -15,7 +15,7 @@ of git). Its choices are *dealt* by its scripts, not picked by taste; each deal 
 | Radius | soft (20 / 12 / 8, buttons 10) | Default for software |
 | Buttons | solid: one filled teal primary, one outlined secondary, a quiet text button for tools | One button family |
 | Nav / footer / close | mega nav, column footer, word close inside `footer.closing` | Dealt |
-| Mark | initial: “P” on an ink rounded square (also the favicon) | Dealt; replaces the Halloween ghost |
+| Mark | the hound: a honey-tan basset puppy on a slate ground (`docs/brand/mark-1536.png`; header 28px, favicon, touch icon) | The client's own mark, made with the `ip-as-logo` skill (GPT-Image-2, candidate A6 of six); replaces the dealt initial “P”. PaperTrail follows the paper trail; the long round ears stay readable at 32px |
 | Hero | triptych: headline · collage of product pieces (3 sets, 2.8 s, pause button) · one large button | Dealt; the collage shows real PaperTrail UI, not a mood picture |
 | Moment | word-highlight: one statement turns to ink word by word as it crosses the screen; “today.” turns teal | Dealt; ported from the kit's 35-line `moment.js` into a React hook with the same scrub rule |
 
@@ -39,6 +39,19 @@ of git). Its choices are *dealt* by its scripts, not picked by taste; each deal 
 | `layout/check.mjs` on the built landing at 1440x900, 1024x768, 820x1180, 768x1024, 390x844 | no findings at any size |
 | `perf.mjs` on the built landing | every row PASS except “broken requests” to `/api`, expected because the static harness has no backend (in production the API serves the page from the same origin): 186 KiB total, LCP ~112 ms, layout shift 0, no long tasks |
 
-Not run: the skill's `gate.mjs` and `consistency.mjs`, which assume a static page built from the kit's
-`starter.html`. The landing is a React route, so those checks would mostly measure the kit's own markup
-conventions rather than the page.
+`consistency.mjs` was first run on 2026-11-29 (against the Vite dev server, widths 1440/1024/820/768/390): 140 FAIL
+and 75 WARN, all on the landing's section structure (most: `container-edges` 33, `section-height` 19, `split-pair`
+14, `one-section` 13, `no-visual` 11). None involve the mark or the illustrations. Not yet worked through; the
+finish gate (`gate.mjs`) is armed for the dev server URL but has not been run.
+
+## Brand illustrations
+
+The hound appears in two scenes made from the mark with GPT-Image-2 (the mark as a reference image), kept out of
+the landing's first screen, which shows the real product UI.
+
+| File | Where |
+| --- | --- |
+| `apps/web/public/brand/sorting.webp` (4:3 crop) | Documents empty state, 404 page |
+| `apps/web/public/brand/sniffing.webp` | Today's "Reading N document(s)" banner |
+| `docs/brand/banner-2x1.jpg`, `opener-16x9.jpg` | README header, demo video opener |
+| `docs/brand/cover-3x2.jpg` (room on the right for a title) | Devpost cover |

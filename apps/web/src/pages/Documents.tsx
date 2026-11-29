@@ -57,7 +57,7 @@ export function Documents() {
       </div>
       {errors.map((e) => <p key={e} role="alert" className="text-sm text-danger">{e}</p>)}
       {isLoading ? <Spinner /> : !docs?.length ? (
-        <Empty title={t("Your paper trail is empty")}>{t("Upload your first document above.")}</Empty>
+        <Empty art title={t("Your paper trail is empty")}>{t("Upload your first document above.")}</Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {docs.map((d) => <DocCard key={d.id} d={d} />)}
