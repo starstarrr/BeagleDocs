@@ -1,4 +1,4 @@
-# PaperTrail landing copy
+# BeagleDocs landing copy
 
 Voice card: plain, specific, student-facing; category first; numbers with units; no metaphors.
 
@@ -14,13 +14,13 @@ Try the live demo · or create an account
 Click a deadline and the document opens at the line that set it.
 
 ## Statement
-PaperTrail reads a professor's email and a scholarship guide side by side, sees that a three-week reference letter cannot meet a 16-day deadline, and tells you today.
+BeagleDocs reads a professor's email and a scholarship guide side by side, sees that a three-week reference letter cannot meet a 16-day deadline, and tells you today.
 
 ## Finds deadlines that cannot all be met.
 A requirement in one document often feeds a deadline in another. A planning engine written in C++ works out the latest day each step can start.
 
 ## An agent that prepares the next step.
-You approve anything that leaves PaperTrail.
+You approve anything that leaves BeagleDocs.
 
 ### Plans your next two weeks
 It ranks what to start first from your deadlines, their dependencies and the work each one needs.
@@ -51,7 +51,7 @@ Download everything as one file, or delete your account and its stored files.
 PDF, Word, email, web pages, text and Markdown files up to 20 MB, plus photos and scans when text recognition is switched on.
 
 ### Does it send my documents to an AI model?
-Only when a model is configured. This site uses Cloudflare Workers AI to read uploads, answer questions and translate, and Azure AI Document Intelligence to read photos and scans. The demo’s sample files are read by PaperTrail’s own rules. Without a model, PaperTrail runs on those rules and stays offline.
+Only when a model is configured. This site uses Cloudflare Workers AI to read uploads, answer questions and translate, and Azure AI Document Intelligence to read photos and scans. The demo’s sample files are read by BeagleDocs’s own rules. Without a model, BeagleDocs runs on those rules and stays offline.
 
 ### Can I share a workspace?
 Yes. Add someone by email as an editor, who can upload and approve, or as a viewer, who can read and ask questions.

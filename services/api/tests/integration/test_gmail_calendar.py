@@ -295,7 +295,7 @@ async def test_calendar_subscription_feed(client: Any, fake_google: FakeGoogle) 
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
         assert "private" in r.headers["cache-control"]
         body = r.text
-        assert "X-WR-CALNAME:PaperTrail" in body and body.count("BEGIN:VEVENT") >= 1
+        assert "X-WR-CALNAME:BeagleDocs" in body and body.count("BEGIN:VEVENT") >= 1
         assert (await anonymous.get("/api/calendar/" + "x" * 43 + ".ics")).status_code == 404
 
         new_url = (await client.post(f"/api/workspaces/{ws}/calendar-feed")).json()["url"]

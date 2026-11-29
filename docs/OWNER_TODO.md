@@ -56,14 +56,14 @@ Ordered by deadline. Kiroween closes **Fri Dec 4, 2:00 PM PT**. Kiro credit requ
 - [ ] **Email (password reset + morning reminders):** without this, mail is only logged. Any SMTP provider works,
       for example Resend (free tier) or Azure Communication Services. Set on the host:
       `PAPERTRAIL_EMAIL_BACKEND=smtp`, `PAPERTRAIL_SMTP_HOST`, `PAPERTRAIL_SMTP_PORT=587`, `PAPERTRAIL_SMTP_USERNAME`,
-      `PAPERTRAIL_SMTP_PASSWORD`, `PAPERTRAIL_EMAIL_FROM="PaperTrail <no-reply@your-domain>"`, and
+      `PAPERTRAIL_SMTP_PASSWORD`, `PAPERTRAIL_EMAIL_FROM="BeagleDocs <no-reply@your-domain>"`, and
       `PAPERTRAIL_PUBLIC_BASE_URL=https://<your site>` so links in emails point at the live site.
 - [ ] **Gmail import (optional, about 10 minutes, free).** Without it the "Connect Gmail" button says it is not set
       up; everything else works. In [Google Cloud Console](https://console.cloud.google.com/):
-  1. Top bar → project picker → **New project** → name `PaperTrail` → Create, then select it.
+  1. Top bar → project picker → **New project** → name `BeagleDocs` → Create, then select it.
   2. **APIs & Services → Library** → search **Gmail API** → **Enable**.
   3. **APIs & Services → OAuth consent screen** (now called **Google Auth Platform**) → Get started → app name
-     `PaperTrail`, your email as support and developer contact → Audience **External** → Create.
+     `BeagleDocs`, your email as support and developer contact → Audience **External** → Create.
   4. **Audience** → keep **Testing** → **Test users → Add users** → your own Gmail address (up to 100 testers
      while in Testing; publishing for everyone needs Google's verification of the restricted Gmail scope).
   5. **Data access → Add or remove scopes** → tick `.../auth/gmail.readonly` → Update → Save.

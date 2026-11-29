@@ -1,7 +1,7 @@
 # Requirements: agent core
 
 ## Introduction
-The PaperTrail agent answers questions and prepares actions using only the user's workspace. It must be
+The BeagleDocs agent answers questions and prepares actions using only the user's workspace. It must be
 grounded, bounded and safe by construction, with the same behaviour across model providers.
 
 ## Requirement 1: Tool-using loop

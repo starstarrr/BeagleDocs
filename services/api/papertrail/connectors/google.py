@@ -1,6 +1,6 @@
 """Google OAuth 2.0 (authorization code + PKCE) and the read-only Gmail API, over plain httpx.
 
-Scope: https://www.googleapis.com/auth/gmail.readonly only. PaperTrail never sends, deletes or labels mail.
+Scope: https://www.googleapis.com/auth/gmail.readonly only. BeagleDocs never sends, deletes or labels mail.
 """
 
 from __future__ import annotations

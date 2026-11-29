@@ -8,15 +8,15 @@ of git). Its choices are *dealt* by its scripts, not picked by taste; each deal 
 
 | | Choice | Why it fits |
 | --- | --- | --- |
-| Kind | software (AI) | PaperTrail sells its own app |
+| Kind | software (AI) | BeagleDocs sells its own app |
 | Palette | `swap-pastels`: cool putty ground `#c3d7e5`, deep teal accent `#0f5257`, ink `#141414` | Calm, paper-and-ink feel for a document tool; replaces the old violet (the skill bans violet) |
 | Dark grade | the palette's inverse tokens (`#141414` ground, putty accent) | Software may offer a dark grade, chosen by a click |
 | Type | Geist + Geist Mono, display weight 500, tracking −3.5% / −4.5% | Precise, technical, plain; replaces Fraunces + Inter (Inter is on the skill's banned list) |
 | Radius | soft (20 / 12 / 8, buttons 10) | Default for software |
 | Buttons | solid: one filled teal primary, one outlined secondary, a quiet text button for tools | One button family |
 | Nav / footer / close | mega nav, column footer, word close inside `footer.closing` | Dealt |
-| Mark | the hound: a honey-tan basset puppy on a slate ground (`docs/brand/mark-1536.png`; header 28px, favicon, touch icon) | The client's own mark, made with the `ip-as-logo` skill (GPT-Image-2, candidate A6 of six); replaces the dealt initial “P”. PaperTrail follows the paper trail; the long round ears stay readable at 32px |
-| Hero | triptych: headline · collage of product pieces (3 sets, 2.8 s, pause button) · one large button | Dealt; the collage shows real PaperTrail UI, not a mood picture |
+| Mark | the hound: a honey-tan basset puppy on a slate ground (`docs/brand/mark-1536.png`; header 28px, favicon, touch icon) | The client's own mark, made with the `ip-as-logo` skill (GPT-Image-2, candidate A6 of six); replaces the dealt initial “P”. A beagle sniffs out the deadline buried in a document, and the name says so; the long round ears stay readable at 32px |
+| Hero | triptych: headline · collage of product pieces (3 sets, 2.8 s, pause button) · one large button | Dealt; the collage shows real BeagleDocs UI, not a mood picture |
 | Moment | word-highlight: one statement turns to ink word by word as it crosses the screen; “today.” turns teal | Dealt; ported from the kit's 35-line `moment.js` into a React hook with the same scrub rule |
 
 ## Rules applied across the app

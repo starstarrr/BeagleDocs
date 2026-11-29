@@ -76,7 +76,7 @@ async def _unsubscribe(u: uuid.UUID, t: str) -> bool:
 
 _PAGE = (
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    '<title>PaperTrail</title><body style="font:16px/1.6 system-ui;max-width:32rem;margin:15vh auto;padding:0 1.5rem">'
+    '<title>BeagleDocs</title><body style="font:16px/1.6 system-ui;max-width:32rem;margin:15vh auto;padding:0 1.5rem">'
     '<h1 style="font-size:24px">{title}</h1><p>{body}</p></body>'
 )
 

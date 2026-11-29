@@ -12,7 +12,7 @@ github_repository = "starstarrr/PaperTrail"
 # anthropic_model  = "claude-haiku-5-5"
 # cloudflare_account_id = "0123456789abcdef0123456789abcdef"   # Workers AI; token via TF_VAR_cloudflare_api_token
 # google_client_id = "1234-abc.apps.googleusercontent.com"
-# smtp = { host = "smtp.resend.com", port = 587, username = "resend", from = "PaperTrail <no-reply@your-domain>" }
+# smtp = { host = "smtp.resend.com", port = 587, username = "resend", from = "BeagleDocs <no-reply@your-domain>" }
 #
 # Secrets go in environment variables, never in this file:
 #   export TF_VAR_database_url='postgresql://...?sslmode=require'

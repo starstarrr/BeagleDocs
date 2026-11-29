@@ -1,4 +1,4 @@
-# PaperTrail security
+# BeagleDocs security
 
 Modelled on the PetalPal security practice (fail closed, server-side authorization, evidence for every claim).
 Status words: **Verified** = covered by an automated test in this repo; **Implemented** = in code, not yet tested

@@ -141,7 +141,7 @@ function Sharing({ ws }: { ws: Workspace }) {
       </ul>
       {isOwner && (
         <form onSubmit={add} className="flex flex-wrap gap-2">
-          <label htmlFor="member-email" className="sr-only">{t("Email of an existing PaperTrail account")}</label>
+          <label htmlFor="member-email" className="sr-only">{t("Email of an existing BeagleDocs account")}</label>
           <input id="member-email" className="input flex-1" type="email" required placeholder="classmate@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           <select className="input w-auto" value={role} onChange={(e) => setRole(e.target.value as "editor" | "viewer")} aria-label={t("Role")}>
             <option value="viewer">{t("Viewer")}</option>

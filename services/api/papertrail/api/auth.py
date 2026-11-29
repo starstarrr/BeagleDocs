@@ -83,7 +83,7 @@ async def create_user_with_workspace(
         db.add(user)
         await db.flush()
         ws = Workspace(
-            name="My PaperTrail" if not is_demo else "Demo: Alex's semester", pack="student", owner_id=user.id
+            name="My BeagleDocs" if not is_demo else "Demo: Alex's semester", pack="student", owner_id=user.id
         )
         db.add(ws)
         await db.flush()

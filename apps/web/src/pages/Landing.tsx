@@ -121,7 +121,7 @@ function Collage() {
   }, [paused]);
   return (
     <div data-visual className="collage enter-media mx-auto h-full w-full max-w-[628px] lg:aspect-[628/716] lg:h-auto" role="img"
-      aria-label="PaperTrail pieces: a scholarship guide with its deadline highlighted, a reference-letter email, a conflict warning, an approval card and a calendar export">
+      aria-label="BeagleDocs pieces: a scholarship guide with its deadline highlighted, a reference-letter email, a conflict warning, an approval card and a calendar export">
       <div className={clsx("collage-set", index === 0 && "is-on")} aria-hidden>
         <Piece className="left-0 top-[1%] w-[66%] max-sm:w-[84%]"><DocPiece title="Global Leaders Scholarship" sub="Application guide, page 1"
           before="Applications must be submitted through the Awards Portal by " hit={`Monday, ${day(16)}`} after=" at 11:59 p.m." /></Piece>
@@ -277,7 +277,7 @@ function AppWindow({ children, title }: { children: ReactNode; title: string }) 
     <div data-visual className="frame overflow-hidden rounded-[16px] border border-line bg-elev shadow-[0_30px_60px_-40px_rgb(20_20_20/0.45)]" role="img" aria-label={title}>
       <div className="flex h-10 items-center gap-2 border-b border-line px-4" aria-hidden>
         <span className="h-3 w-3 rounded-full bg-sunk" /><span className="h-3 w-3 rounded-full bg-sunk" /><span className="h-3 w-3 rounded-full bg-sunk" />
-        <span className="ml-3 text-xs text-ink-faint">PaperTrail · Demo: Alex’s semester</span>
+        <span className="ml-3 text-xs text-ink-faint">BeagleDocs · Demo: Alex’s semester</span>
       </div>
       {children}
     </div>
@@ -296,7 +296,7 @@ function ProductSection() {
     <Section id="product" labelledBy="product-h">
       <H2 id="product-h" muted="Click a deadline and the document opens at the line that set it.">Every deadline links to its sentence.</H2>
       <div className="mt-12">
-        <AppWindow title="PaperTrail with the deadline list on the left and the scholarship guide open on the right, its deadline sentence highlighted">
+        <AppWindow title="BeagleDocs with the deadline list on the left and the scholarship guide open on the right, its deadline sentence highlighted">
           <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <ul className="divide-y divide-line border-line md:border-r" aria-hidden>
               {rows.map((r) => (
@@ -328,7 +328,7 @@ function ProductSection() {
 function Statement() {
   const ref = useRef<HTMLParagraphElement>(null);
   const words = useMemo(() => {
-    const text = "PaperTrail reads a professor’s email and a scholarship guide side by side, sees that a three-week reference letter cannot meet a 16-day deadline, and tells you";
+    const text = "BeagleDocs reads a professor’s email and a scholarship guide side by side, sees that a three-week reference letter cannot meet a 16-day deadline, and tells you";
     return text.split(" ");
   }, []);
   const [on, setOn] = useState(words.length + 1);
@@ -354,7 +354,7 @@ function Statement() {
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame); };
   }, [words.length]);
   return (
-    <section className="flex min-h-[100svh] items-center py-24" aria-label="What PaperTrail notices">
+    <section className="flex min-h-[100svh] items-center py-24" aria-label="What BeagleDocs notices">
       <div className="wrap mx-auto grid w-full max-w-[1440px] items-center gap-12 px-6 lg:grid-cols-12 lg:gap-6 lg:px-20">
         <p ref={ref} className="wh-text lg:col-span-7">
           {words.map((w, i) => <span key={i}><span className={clsx("wh-word", i < on && "is-on")}>{w}</span>{" "}</span>)}
@@ -439,7 +439,7 @@ function AgentSection() {
   ];
   return (
     <Section id="agent" labelledBy="agent-h" phoneScreens={2}>
-      <H2 id="agent-h" muted="You approve anything that leaves PaperTrail.">An agent that prepares the next step.</H2>
+      <H2 id="agent-h" muted="You approve anything that leaves BeagleDocs.">An agent that prepares the next step.</H2>
       <div className="mt-12 grid gap-6 lg:grid-cols-3">
         {cards.map((c) => (
           <article key={c.title} className="card flex flex-col overflow-hidden">
@@ -551,7 +551,7 @@ function EvidenceCheckCard() {
 function Questions() {
   const faq = [
     ["Which files can it read?", "PDF, Word, email, web pages, text and Markdown files up to 20 MB, plus photos and scans when text recognition is switched on."],
-    ["Does it send my documents to an AI model?", "Only when a model is configured. This site uses Cloudflare Workers AI to read uploads, answer questions and translate, and Azure AI Document Intelligence to read photos and scans. The demo’s sample files are read by PaperTrail’s own rules. Without a model, PaperTrail runs on those rules and stays offline."],
+    ["Does it send my documents to an AI model?", "Only when a model is configured. This site uses Cloudflare Workers AI to read uploads, answer questions and translate, and Azure AI Document Intelligence to read photos and scans. The demo’s sample files are read by BeagleDocs’s own rules. Without a model, BeagleDocs runs on those rules and stays offline."],
     ["Can I share a workspace?", "Yes. Add someone by email as an editor, who can upload and approve, or as a viewer, who can read and ask questions."],
     ["What is in the demo?", "A sample semester for a student named Alex: seven documents, including a scholarship guide, a co-op offer and a tuition statement. It is deleted after 24 hours."],
   ];
@@ -605,7 +605,7 @@ function Footer({ demo }: { demo: ReturnType<typeof useDemo> }) {
           </ul>
         </div>
       </div>
-      <div className="wrap mx-auto w-full max-w-[1440px] border-t border-line px-6 py-6 text-xs text-ink-faint lg:px-20">PaperTrail · {new Date().getFullYear()}</div>
+      <div className="wrap mx-auto w-full max-w-[1440px] border-t border-line px-6 py-6 text-xs text-ink-faint lg:px-20">BeagleDocs · {new Date().getFullYear()}</div>
     </footer>
   );
 }

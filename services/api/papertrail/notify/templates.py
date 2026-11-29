@@ -11,18 +11,18 @@ from papertrail.notify.email import Email
 def password_reset(to: str, name: str, link: str) -> Email:
     text = (
         f"Hi {name},\n\n"
-        "Someone asked to reset the password for your PaperTrail account. Open this link within 30 minutes to "
+        "Someone asked to reset the password for your BeagleDocs account. Open this link within 30 minutes to "
         f"choose a new password:\n\n{link}\n\n"
-        "If you did not ask for this, ignore this email; your password stays the same.\n\nPaperTrail"
+        "If you did not ask for this, ignore this email; your password stays the same.\n\nBeagleDocs"
     )
     body = (
         f"<p>Hi {html.escape(name)},</p>"
-        "<p>Someone asked to reset the password for your PaperTrail account. Open this link within 30 minutes "
+        "<p>Someone asked to reset the password for your BeagleDocs account. Open this link within 30 minutes "
         "to choose a new password:</p>"
         f'<p><a href="{html.escape(link)}">Choose a new password</a></p>'
         "<p>If you did not ask for this, ignore this email; your password stays the same.</p>"
     )
-    return Email(to=to, subject="Reset your PaperTrail password", text=text, html=body, kind="password_reset")
+    return Email(to=to, subject="Reset your BeagleDocs password", text=text, html=body, kind="password_reset")
 
 
 def reminder(

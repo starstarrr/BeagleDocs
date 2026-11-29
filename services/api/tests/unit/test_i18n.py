@@ -51,6 +51,6 @@ def test_reminder_email_in_chinese_keeps_unsubscribe_headers() -> None:
     mail = reminder(
         "a@example.com", "小明", [("学期", "text", "<p>x</p>")], "https://app", "https://app/unsub", lang="zh"
     )
-    assert mail.subject == "PaperTrail：你今天的截止事项"
+    assert mail.subject == "BeagleDocs：你今天的截止事项"
     assert "小明，你好" in mail.text and "不再接收这类邮件" in mail.html
     assert mail.headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"

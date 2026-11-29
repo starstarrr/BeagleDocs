@@ -353,7 +353,7 @@ def ics_calendar(
 ) -> str:
     """titles: optional display title per original title (e.g. "中文 · English" for a Chinese reader)."""
     now = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PaperTrail//EN", "CALSCALE:GREGORIAN"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BeagleDocs//EN", "CALSCALE:GREGORIAN"]
     if name:
         safe = name.replace("\\", "\\\\").replace(",", "\\,").replace(";", r"\;").replace("\n", " ")[:120]
         lines += [f"X-WR-CALNAME:{safe}", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]
