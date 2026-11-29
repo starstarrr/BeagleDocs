@@ -122,3 +122,29 @@ async def test_calendar_feed_uses_cached_chinese_titles(client: Any) -> None:
     body = (await client.get(path + "?lang=zh")).text
     assert "SUMMARY:中文：Pay tuition · Pay tuition" in body
     assert "SUMMARY:Pay tuition" in (await client.get(path)).text
+
+
+async def test_failed_translation_is_reported_as_unavailable(client: Any) -> None:
+    from papertrail.api import translations
+
+    class Failing(OfflineProvider):
+        name = "failing"
+        model = "failing"
+
+        async def structured(self, **_: Any) -> tuple[Any, int, int, str]:
+            from papertrail.core.errors import UpstreamError
+
+            raise UpstreamError("daily allowance used up", code="llm_rate_limited")
+
+    translations.translate_limiter._hits.clear()
+    ws = await _register(client, "sun")
+    gw = LlmGateway(Settings(env="test"), Failing(), None)
+    gw.record_usage = False
+    gw_module.set_gateway(gw)
+    try:
+        r = await client.post(
+            f"/api/workspaces/{ws}/translate", json={"texts": ["Pay tuition"], "lang": "zh"}
+        )
+    finally:
+        gw_module.set_gateway(None)
+    assert r.json() == {"translations": [None], "available": False}
