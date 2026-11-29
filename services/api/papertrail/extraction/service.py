@@ -80,11 +80,18 @@ def _resolve_due(item: ExtractedItem, anchor: date) -> date | None:
 
 
 async def run_extraction(
-    document_text: str, anchor: date, pack_key: str, *, user_id: uuid.UUID | None, workspace_id: uuid.UUID
+    document_text: str,
+    anchor: date,
+    pack_key: str,
+    *,
+    user_id: uuid.UUID | None,
+    workspace_id: uuid.UUID,
+    use_model: bool = True,
 ) -> tuple[Extraction, str]:
+    """use_model=False forces the deterministic extractor (demo accounts: saves the model's daily allowance)."""
     gw = get_gateway()
     pack = get_pack(pack_key)
-    if gw.available():
+    if use_model and gw.available():
         merged = Extraction(items=[], entities=[], summary="")
         ok = True
         for window in _windows(document_text):

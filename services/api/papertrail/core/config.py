@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     cloudflare_api_token: SecretStr = SecretStr("")
     cloudflare_model: str = "@cf/openai/gpt-oss-120b"
     cloudflare_reasoning_effort: Literal["low", "medium", "high"] = "low"
+    # Demo accounts extract with the rule engine (it is exact on the demo documents) so visitors do not use up the
+    # model's daily allowance; questions in the demo still go to the model.
+    demo_uses_model: bool = False
     llm_timeout_seconds: float = 45.0
     user_daily_token_budget: int = 400_000
     global_daily_usd_cap: float = 5.0
