@@ -115,4 +115,7 @@ async def translate(
                     )
                     .on_conflict_do_nothing(constraint="uq_translation")
                 )
-    return [known.get(source_hash(t)) if t.strip() else t for t in texts], available
+    results: list[str | None] = [known.get(source_hash(t)) if t.strip() else t for t in texts]
+    # "available" means every passage came back translated; a failed call (e.g. the provider's daily allowance is
+    # used up) must not look like success to the UI.
+    return results, available and all(r is not None for r in results)
