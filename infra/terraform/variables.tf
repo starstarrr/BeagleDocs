@@ -112,7 +112,7 @@ variable "smtp" {
     username = string
     from     = string
   })
-  default = { host = "", port = 587, username = "", from = "PaperTrail <no-reply@papertrail.invalid>" }
+  default = { host = "", port = 587, username = "", from = "BeagleDocs <no-reply@beagledocs.invalid>" }
 }
 
 variable "smtp_password" {

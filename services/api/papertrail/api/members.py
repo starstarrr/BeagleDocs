@@ -79,7 +79,7 @@ async def add_member(access: WorkspaceDep, body: MemberIn) -> MemberOut:
         ).scalar_one_or_none()
         if user is None:
             raise NotFound(
-                "No PaperTrail account uses that email. Ask them to sign up first.", code="user_not_found"
+                "No BeagleDocs account uses that email. Ask them to sign up first.", code="user_not_found"
             )
         exists = await s.get(Membership, (user.id, access.workspace_id))
         if exists is not None:

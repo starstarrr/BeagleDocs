@@ -1,23 +1,25 @@
-# PaperTrail
+# BeagleDocs
 
-![The PaperTrail hound sorting a messy pile of papers into a neat stack](docs/brand/banner-2x1.jpg)
+_Formerly PaperTrail; the repository, the Python package and the demo URL keep the old name._
+
+![The BeagleDocs beagle sorting a messy pile of papers into a neat stack](docs/brand/banner-2x1.jpg)
 
 **Don't get haunted by a deadline buried in your paperwork.**
 
-PaperTrail reads the documents that run your life (scholarship guides, offer letters, study permits, bills,
+BeagleDocs reads the documents that run your life (scholarship guides, offer letters, study permits, bills,
 syllabi, emails), finds every deadline and requirement with the exact sentence it came from, connects them across
 documents into one dependency graph, and warns you before a deadline becomes impossible. An agent plans your next
-steps, drafts emails and prepares calendar entries, and anything that leaves PaperTrail waits for your approval.
+steps, drafts emails and prepares calendar entries, and anything that leaves BeagleDocs waits for your approval.
 
 > Built for **Kiroween 2026** (category: Frankenstein). Live demo: [papertrail-api…azurecontainerapps.io](https://papertrail-api.salmonground-18bdcebb.canadacentral.azurecontainerapps.io) (first load can take ~30 s while it wakes up) · Video: _add YouTube link_
 
-![PaperTrail landing page](docs/img/landing.jpg)
+![BeagleDocs landing page](docs/img/landing.jpg)
 
-![PaperTrail Today view](docs/img/dashboard.jpg)
+![BeagleDocs Today view](docs/img/dashboard.jpg)
 
 ## Why it's different
 
-| | Typical "chat with your PDFs" | PaperTrail |
+| | Typical "chat with your PDFs" | BeagleDocs |
 | --- | --- | --- |
 | Output | Free-text answers | Structured obligations: kind, due date, effort, amount, **verified quote + offsets** |
 | Scope | One document at a time | **Cross-document context**: a professor's email and a scholarship guide are linked by the program they share |
@@ -27,7 +29,7 @@ steps, drafts emails and prepares calendar entries, and anything that leaves Pap
 | Outages | Feature stops | Deterministic offline mode: same tools, same UI |
 | Intake | Upload one file at a time | Uploads plus **read-only Gmail import** (emails and their PDF/Word attachments); deadlines flow back out as a **live calendar subscription** |
 
-**The demo moment:** the scholarship is due in 16 days. That looks fine, until PaperTrail links it to a separate
+**The demo moment:** the scholarship is due in 16 days. That looks fine, until BeagleDocs links it to a separate
 email where the referee says she needs three weeks. The chain *send CV → 3-week letter → submit application* is
 **10 days short**, and you learn that today.
 

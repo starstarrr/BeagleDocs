@@ -77,7 +77,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="PaperTrail API",
+        title="BeagleDocs API",
         version=__version__,
         lifespan=lifespan,
         docs_url="/api/docs" if settings.env != "prod" else None,

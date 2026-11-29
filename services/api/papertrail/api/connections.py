@@ -269,7 +269,7 @@ async def sync_now(access: WorkspaceDep, connection_id: uuid.UUID) -> dict[str, 
 
 @router.delete("/workspaces/{workspace_id}/connections/{connection_id}", status_code=204)
 async def disconnect(access: WorkspaceDep, connection_id: uuid.UUID) -> None:
-    """Revokes PaperTrail's access at Google and forgets the token. Imported documents stay."""
+    """Revokes BeagleDocs's access at Google and forgets the token. Imported documents stay."""
     _require_manage(access, await _get(access, connection_id))
     await revoke_and_delete(access.workspace_id, connection_id=connection_id)
     await audit(

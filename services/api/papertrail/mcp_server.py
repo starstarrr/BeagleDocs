@@ -1,6 +1,6 @@
-"""PaperTrail MCP server: lets Kiro, Claude Desktop or any MCP client query your paper trail.
+"""BeagleDocs MCP server: lets Kiro, Claude Desktop or any MCP client query your paper trail.
 
-Runs locally over stdio and talks to a PaperTrail deployment over HTTPS with your own session.
+Runs locally over stdio and talks to a BeagleDocs deployment over HTTPS with your own session.
 
     PAPERTRAIL_URL=https://<host> PAPERTRAIL_EMAIL=... PAPERTRAIL_PASSWORD=... papertrail-mcp
     PAPERTRAIL_URL=http://localhost:8000 papertrail-mcp --demo     # sandbox workspace, no account
@@ -20,7 +20,7 @@ from mcp.server.mcpserver import MCPServer
 
 mcp = MCPServer(
     "papertrail",
-    instructions="Query the user's PaperTrail: deadlines, conflicts, cited document search, and the planning agent.",
+    instructions="Query the user's BeagleDocs: deadlines, conflicts, cited document search, and the planning agent.",
 )
 
 
@@ -90,7 +90,7 @@ async def search_documents(query: str, k: int = 6) -> str:
 
 @mcp.tool()
 async def ask_agent(question: str) -> str:
-    """Ask the PaperTrail agent (plans, checks conflicts, cites sources). Returns the answer with sources."""
+    """Ask the BeagleDocs agent (plans, checks conflicts, cites sources). Returns the answer with sources."""
     await client.ensure()
     answer, citations = "", []
     async with client.http.stream(

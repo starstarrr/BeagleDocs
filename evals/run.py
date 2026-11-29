@@ -1,4 +1,4 @@
-"""PaperTrail eval harness: runs the real pipeline on the golden semester and scores it.
+"""BeagleDocs eval harness: runs the real pipeline on the golden semester and scores it.
 
     uv run python -m evals.run            # report only
     uv run python -m evals.run --gate     # exit 1 if any metric drops below its threshold (CI)

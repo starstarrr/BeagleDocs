@@ -91,7 +91,7 @@ async def feed(token: str, request: Request, lang: str = "en") -> Response:
             known = await cached(s, ws.id, [o.title for o in obs], "zh")
             titles = {o.title: f"{known[h]} · {o.title}" for o in obs if (h := source_hash(o.title)) in known}
     return Response(
-        ics_calendar(list(obs), ws.timezone, name=f"PaperTrail: {ws.name}", titles=titles),
+        ics_calendar(list(obs), ws.timezone, name=f"BeagleDocs: {ws.name}", titles=titles),
         media_type="text/calendar; charset=utf-8",
         headers={"Cache-Control": "private, max-age=900", "X-Robots-Tag": "noindex"},
     )

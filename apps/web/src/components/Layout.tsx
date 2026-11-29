@@ -19,9 +19,9 @@ const NAV = [
 
 export function Logo({ to = "/" }: { to?: string }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-2.5" aria-label="PaperTrail home">
+    <Link to={to} className="inline-flex items-center gap-2.5" aria-label="BeagleDocs home">
       <img className="mark" src="/brand/mark.webp" width={28} height={28} alt="" aria-hidden />
-      <span className="font-display text-[20px] tracking-tight">PaperTrail</span>
+      <span className="font-display text-[20px] tracking-tight">BeagleDocs</span>
     </Link>
   );
 }

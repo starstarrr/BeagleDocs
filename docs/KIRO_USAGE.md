@@ -1,4 +1,4 @@
-# How Kiro is used in PaperTrail
+# How Kiro is used in BeagleDocs
 
 > Working notes for the Devpost "How we used Kiro" write-up. Keep this factual: judges read the repo.
 > Sections marked **(owner)** are for things only the repo owner can do or confirm in the Kiro IDE.
@@ -11,7 +11,7 @@
 | **Spec-driven development** | `specs/ptcore-engine`, `specs/temporal-engine`, `specs/agent-core`, `specs/daily-digest`, each with `requirements.md` (EARS: WHEN … THEN the system SHALL …), `design.md`, `tasks.md` | Requirements are precise enough to test. The temporal spec lists the exact date formats and Hypothesis properties, which is what let an agent implement it unattended. |
 | **Custom agents** | `agents/spec-implementer.json`, `agents/security-reviewer.json` | `spec-implementer` may write only under `services/api/papertrail/**`, `services/api/tests/**` and `.kiro/specs/**`, and its shell is limited to `uv run pytest/mypy/ruff`. `security-reviewer` is read-only. |
 | **Agent hooks** | `hooks/cpp-parity` (C++ edit → rebuild pybind11 module + parity tests), `hooks/python-quality` (ruff + mypy strict on save), `hooks/spec-sync` (keep tasks.md honest), `hooks/security-review` (review on auth/upload/agent edits), `hooks/eval-gate` (on demand), `hooks/agent-stop-tests` (tests after each agent turn) | Turns "remember to run the tests" into automation, including the cross-language C++ ↔ Python check. Hook format checked against the Kiro IDE's bundled schema (`when.patterns`, `then.command`). |
-| **MCP** | `settings/mcp.json` registers PaperTrail's own MCP server (`papertrail-mcp --demo`) | While building, Kiro can call `whats_next`, `conflicts`, `search_documents` and `ask_agent` on a live demo workspace: the product is a tool for its own development loop. |
+| **MCP** | `settings/mcp.json` registers BeagleDocs's own MCP server (`papertrail-mcp --demo`) | While building, Kiro can call `whats_next`, `conflicts`, `search_documents` and `ask_agent` on a live demo workspace: the product is a tool for its own development loop. |
 | **Property-based testing** | Hypothesis suites requested in the specs | Caught two real bugs (below). |
 
 ## What Kiro built: the temporal engine (Kiro CLI, custom agent)

@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     # Email (password reset, reminders). "log" keeps mail local; "smtp" sends through any SMTP provider.
     email_backend: Literal["log", "smtp"] = "log"
-    email_from: str = "PaperTrail <no-reply@papertrail.invalid>"
+    email_from: str = "BeagleDocs <no-reply@beagledocs.invalid>"
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""

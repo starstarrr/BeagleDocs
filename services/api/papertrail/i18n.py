@@ -76,15 +76,15 @@ def digest_headline(headline: str, lang: str) -> str:
 
 REMINDER = {
     "en": {
-        "subject": "Your PaperTrail deadlines for today",
+        "subject": "Your BeagleDocs deadlines for today",
         "greeting": "Hi {name}, here is what needs your attention today.",
-        "open": "Open PaperTrail",
+        "open": "Open BeagleDocs",
         "stop": "Stop these emails",
     },
     "zh": {
-        "subject": "PaperTrail：你今天的截止事项",
+        "subject": "BeagleDocs：你今天的截止事项",
         "greeting": "{name}，你好！以下是今天需要你关注的事项。",
-        "open": "打开 PaperTrail",
+        "open": "打开 BeagleDocs",
         "stop": "不再接收这类邮件",
     },
 }

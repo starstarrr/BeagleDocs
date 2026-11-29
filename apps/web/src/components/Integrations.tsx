@@ -22,7 +22,7 @@ interface Connection {
 const CONNECT_NOTICE: Record<string, { text: string; tone: "ok" | "warn" }> = {
   google: { text: "Gmail connected. Matching emails are being imported now and will show up in Documents in a minute or two.", tone: "ok" },
   cancelled: { text: "Gmail was not connected. Nothing was shared.", tone: "warn" },
-  scope: { text: "PaperTrail needs read access to Gmail to import. Try again and keep the Gmail box ticked.", tone: "warn" },
+  scope: { text: "BeagleDocs needs read access to Gmail to import. Try again and keep the Gmail box ticked.", tone: "warn" },
   error: { text: "Gmail could not be connected. Try again.", tone: "warn" },
 };
 
@@ -76,7 +76,7 @@ export function ConnectedEmail({ ws }: { ws: Workspace }) {
     <section id="email" className="card scroll-mt-24 space-y-4 p-5" aria-label={t("Connected email")}>
       <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><Mail size={18} className="text-accent" aria-hidden /> {t("Connected email")}</h2>
       <p className="text-base text-ink-soft">
-        {t("Import deadline emails and their PDF or Word attachments from Gmail. Read-only: PaperTrail never sends, deletes or labels mail, and only reads emails that match your filter.")}
+        {t("Import deadline emails and their PDF or Word attachments from Gmail. Read-only: BeagleDocs never sends, deletes or labels mail, and only reads emails that match your filter.")}
       </p>
       {notice && (
         <div role="status" className={`flex items-start justify-between gap-3 rounded-[12px] px-4 py-3 text-sm ${notice.tone === "ok" ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}>
@@ -92,7 +92,7 @@ export function ConnectedEmail({ ws }: { ws: Workspace }) {
               onSync={() => run(() => post(`/workspaces/${ws.id}/connections/${c.id}/sync`))}
               onSave={(query) => run(() => patch(`/workspaces/${ws.id}/connections/${c.id}`, { query }))}
               onDisconnect={() => {
-                if (confirm(t("Disconnect {email}? PaperTrail's access is revoked at Google. Documents already imported stay.", { email: c.account_email }))) {
+                if (confirm(t("Disconnect {email}? BeagleDocs's access is revoked at Google. Documents already imported stay.", { email: c.account_email }))) {
                   void run(() => del(`/workspaces/${ws.id}/connections/${c.id}`));
                 }
               }}
@@ -223,7 +223,7 @@ export function CalendarFeed({ ws }: { ws: Workspace }) {
             <a className="btn btn-outline" href={webcal}>{t("Open in Apple Calendar or Outlook")}</a>
           </div>
           {local && (
-            <p className="text-sm text-warn">{t("This server runs on your own computer, so online calendars cannot reach the link yet. It works once PaperTrail is deployed.")}</p>
+            <p className="text-sm text-warn">{t("This server runs on your own computer, so online calendars cannot reach the link yet. It works once BeagleDocs is deployed.")}</p>
           )}
           <p className="text-sm text-ink-faint">{t("Anyone with this link can see your deadline titles. If it leaks, replace it.")}</p>
           {canWrite && (

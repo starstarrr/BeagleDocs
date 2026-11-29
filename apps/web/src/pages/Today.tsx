@@ -78,7 +78,7 @@ export function Today() {
         <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><Flame size={18} className="text-accent" /> {t("What to work on")}</h2>
         {focus.length === 0 ? (
           plan.obligations.length === 0
-            ? <Empty title={t("No paperwork yet")}>{t("Upload a scholarship guide, offer letter or bill on the Documents page and PaperTrail will find the deadlines.")} <Link className="text-accent" to="../documents">{t("Go to Documents")}</Link></Empty>
+            ? <Empty title={t("No paperwork yet")}>{t("Upload a scholarship guide, offer letter or bill on the Documents page and BeagleDocs will find the deadlines.")} <Link className="text-accent" to="../documents">{t("Go to Documents")}</Link></Empty>
             : <Empty title={t("Nothing urgent")}>{t("Nothing is due or needs starting in the next two weeks.")}</Empty>
         ) : (
           <ul className="space-y-2">{focus.map((o) => <ObligationRow key={o.id} o={o} today={plan.today} tr={titles.map} />)}</ul>

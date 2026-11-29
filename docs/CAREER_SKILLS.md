@@ -1,6 +1,6 @@
-# Career skill map: what PaperTrail adds to the resume
+# Career skill map: what BeagleDocs adds to the resume
 
-Written 2026-11-27. Purpose: every major technical choice in PaperTrail should close a real gap
+Written 2026-11-27. Purpose: every major technical choice in BeagleDocs should close a real gap
 between the current resume (PetalPal, ReviewLens, Cassandra Log Viewer) and what backend + AI
 co-op postings ask for. Nothing here is a resume line until it is built and verified in this repo.
 
@@ -26,9 +26,9 @@ Intern" postings). Recurring themes:
 | MCP / A2A | newer AI-engineer postings | No |
 | Security of AI systems | prompt injection, tenant isolation | Strong (PetalPal SECURITY.md) |
 
-## Gaps PaperTrail closes, and how
+## Gaps BeagleDocs closes, and how
 
-| Gap | PaperTrail feature that proves it | Where |
+| Gap | BeagleDocs feature that proves it | Where |
 | --- | --- | --- |
 | **C++** | `ptcore`: C++20 engine for BM25 + vector hybrid retrieval, reciprocal rank fusion, SimHash near-duplicate detection and the obligation dependency graph (topological order, cycle detection, critical path, conflict detection). pybind11 bindings, CMake, GoogleTest, ASan/UBSan in CI, benchmarked against the pure-Python fallback. | `engine/` |
 | **Python production backend** | FastAPI async API + background worker, SQLAlchemy 2 + Alembic, Pydantic v2 | `services/api/` |
@@ -39,7 +39,7 @@ Intern" postings). Recurring themes:
 | **Advanced RAG** | Hybrid BM25 + embeddings, RRF fusion, MMR diversity, query rewriting, per-workspace isolation | `ptcore` + `papertrail/retrieval/` |
 | **LLM evaluation** | Golden dataset + eval runner (deadline extraction P/R/F1, citation faithfulness, retrieval Recall@k / MRR, latency, cost); runs in CI on the offline provider | `evals/` |
 | **Observability** | OpenTelemetry traces + metrics to Application Insights, request IDs, structured JSON logs | `papertrail/observability.py` |
-| **MCP** | PaperTrail MCP server so Kiro / Claude Desktop can query a user's paper trail | `services/api/papertrail/mcp_server.py` |
+| **MCP** | BeagleDocs MCP server so Kiro / Claude Desktop can query a user's paper trail | `services/api/papertrail/mcp_server.py` |
 | **Property-based testing** | Hypothesis: C++ engine == Python reference on random inputs; graph invariants | `services/api/tests/property/` |
 | **Multi-tenant security** | Workspace scoping on every query + PostgreSQL row-level security, rate limits, upload sniffing, prompt-injection isolation, cost budgets | `docs/SECURITY.md` |
 
@@ -57,7 +57,7 @@ Intern" postings). Recurring themes:
 
 ## Course outline cross-check (friend's bootcamp syllabus, reference only)
 
-Covered by PaperTrail: prompt + context engineering, RAG pipeline, hybrid retrieval + rerank,
+Covered by BeagleDocs: prompt + context engineering, RAG pipeline, hybrid retrieval + rerank,
 function calling, MCP server, ReAct-style agent, self-reflection/critic, human-in-the-loop,
 JSON-mode constraints, agent memory (workspace facts + episodic summaries), RAG evaluation,
 multi-agent orchestration (planner / extractor / critic roles), harness engineering

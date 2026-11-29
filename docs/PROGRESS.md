@@ -2,6 +2,13 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Renamed to BeagleDocs
+
+- Every user-facing name (web app, landing, emails, calendar feed, agent prompt, MCP description, docs, steering)
+  now says BeagleDocs. Kept on purpose: the `X-PaperTrail-CSRF` header (a protocol constant shared by the web app,
+  the MCP client and the API), the `papertrail` Python package and env prefix, the Azure resource names and URL,
+  the GitHub repository, and history (`docs/kiro-logs/`, earlier entries below).
+
 ## 2026-11-29 — Hound mark live, quota fix verified, demo walked through
 
 - Merged: #24 (no `--revision-suffix`), #25 (Cloudflare 4006 handling), #26 (handoff note, plus a

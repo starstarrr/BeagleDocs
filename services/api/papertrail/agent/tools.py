@@ -3,7 +3,7 @@
 Side-effect classes:
 - read:    reads workspace data, runs freely
 - prepare: creates something the user will review (a draft, a memory fact), runs freely and is visible
-- act:     anything that leaves PaperTrail or changes obligations; the tool only creates a *pending approval*.
+- act:     anything that leaves BeagleDocs or changes obligations; the tool only creates a *pending approval*.
            Execution happens later, after the signed-in user approves it in the UI (see api/approvals.py).
 """
 
@@ -363,7 +363,7 @@ TOOLS: list[Tool] = [
     Tool(
         ToolSpec(
             "get_profile_facts",
-            "Facts the user told PaperTrail about themselves (program, status…).",
+            "Facts the user told BeagleDocs about themselves (program, status…).",
             _obj({}),
         ),
         "read",

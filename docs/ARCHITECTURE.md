@@ -1,8 +1,8 @@
-# PaperTrail architecture
+# BeagleDocs architecture
 
 > Turn paperwork into understanding. Turn understanding into action.
 
-PaperTrail reads the documents that run a person's life (school policies, scholarship guides,
+BeagleDocs reads the documents that run a person's life (school policies, scholarship guides,
 offer letters, leases, bills, government letters, contracts), finds every obligation and deadline
 hidden in them with a verifiable quote, connects them into one context graph, warns about
 conflicts before they happen, and runs an agent that plans and prepares the next actions with

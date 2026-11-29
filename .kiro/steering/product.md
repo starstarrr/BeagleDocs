@@ -2,9 +2,9 @@
 inclusion: always
 ---
 
-# Product steering: PaperTrail
+# Product steering: BeagleDocs
 
-PaperTrail turns a person's paperwork into a verified, connected plan.
+BeagleDocs turns a person's paperwork into a verified, connected plan.
 
 - **Users first vertical:** university students (scholarships, co-op/internships, course and graduation
   requirements, immigration/study-permit letters). Later packs: Personal, Business.

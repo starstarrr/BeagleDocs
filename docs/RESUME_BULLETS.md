@@ -6,7 +6,7 @@ test suites. Re-run them before quoting if the code has changed.
 
 ## Project entry
 
-**PaperTrail** · AI agent that turns paperwork into a verified plan · live on Azure · github.com/starstarrr/PaperTrail
+**BeagleDocs** · AI agent that turns paperwork into a verified plan · live on Azure · github.com/starstarrr/PaperTrail
 
 Pick 3 or 4 by posting:
 

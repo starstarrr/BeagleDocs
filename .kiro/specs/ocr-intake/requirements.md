@@ -3,7 +3,7 @@
 > Implemented 2026-11-28 (adapter, sniffing, pipeline routing, budget, tests, Terraform, UI).
 
 ## Introduction
-Many important letters arrive as scans or phone photos. Today PaperTrail rejects them with `no_text`. This
+Many important letters arrive as scans or phone photos. Today BeagleDocs rejects them with `no_text`. This
 feature extracts text with Azure AI Document Intelligence (`prebuilt-read`) when configured, keeping page
 numbers so evidence still points to the right page, and falls back to a clear error when it is not configured.
 

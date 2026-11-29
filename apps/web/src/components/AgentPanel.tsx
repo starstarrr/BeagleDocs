@@ -99,7 +99,7 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
         {turns.length === 0 && (
           <div className="space-y-3">
             <p className="text-sm text-ink-soft">
-              {t("I read your documents, plan around their deadlines and prepare next steps. Anything that leaves PaperTrail waits for your approval.")}
+              {t("I read your documents, plan around their deadlines and prepare next steps. Anything that leaves BeagleDocs waits for your approval.")}
             </p>
             {starterQuestions.map((q) => (
               <button key={q} className="btn btn-outline h-auto w-full justify-start whitespace-normal py-3 text-left leading-snug" onClick={() => void ask(t(q))}>
@@ -112,7 +112,7 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
         <div ref={bottom} />
       </div>
       <form onSubmit={onSubmit} className="flex gap-2 border-t border-line p-3">
-        <label htmlFor="ask" className="sr-only">{t("Ask PaperTrail")}</label>
+        <label htmlFor="ask" className="sr-only">{t("Ask BeagleDocs")}</label>
         <input id="ask" className="input" placeholder={t("Ask about your deadlines…")} value={input} maxLength={2000}
           onChange={(e) => setInput(e.target.value)} disabled={busy} />
         <button className="btn btn-primary" disabled={busy || !input.trim()} aria-label={t("Send")}><Send size={16} /></button>
