@@ -33,11 +33,14 @@ jobs:
           tags: |
             type=sha,format=long
             type=raw,value=latest
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - id: push
         uses: docker/build-push-action@v7
         with:
           context: .
           file: services/api/Dockerfile
+          build-args: SECURITY_REFRESH=${{ steps.day.outputs.day }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
