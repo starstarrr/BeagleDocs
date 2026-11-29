@@ -2,6 +2,44 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Hound mark live, quota fix verified, demo walked through
+
+- Merged: #24 (no `--revision-suffix`), #25 (Cloudflare 4006 handling), #26 (handoff note, plus a
+  `.gitleaksignore` entry for a commit id in an image tag), #28 (hound mark, illustrations, 404 page, daily refresh of
+  the image's Debian security updates), #29 (README demo link and test count; #27 had been merged into the #25
+  branch instead of `main`), #30 (sign-in heading "Sign in"; `.webp` served as `image/webp`).
+- Live: `sha-2a055b263e5b9bc5576824da4ee19a4a88d23530` on both container apps (`az containerapp update`), revision
+  healthy with 100% traffic, `/readyz` 200. Brand images return `image/webp`; the favicon is the hound.
+- Trivy had failed on zlib CVE-2026-85091: the `apt-get upgrade` layer came from the Actions build cache. CI and
+  release now pass `SECURITY_REFRESH=<UTC date>`, so that layer is rebuilt once a day.
+- #25 verified live: at 21:06 UTC the API logged `llm_quota_exhausted` (until 2026-11-30T00:00) and `/api/meta`
+  turned `llm_available: false`; answers then came from the offline templates.
+- Demo walkthrough on the live site (demo account, Chrome through the devtools MCP):
+  - Conflict card: scholarship due in 16 days, letter chain 11 days short (numbers move daily; the demo script
+    now says to read them off the card). Evidence link opens Dr. Chen's email with the sentence highlighted.
+  - Agent: "What do I need to do in the next two weeks?" planned 10 items, found 2 conflicts, cited S1–S13,
+    "Citations and dates verified" (offline mode). The email request produced an approval card (not approved).
+  - Timeline and context graph render; no console errors.
+  - Chinese mode: interface, conflicts and briefing switch; deadline titles stay English while the model is
+    offline, with "显示中文" on each quote. Switching back to English works.
+  - Seen once, not reproduced: on the first load after the deploy, conflicts and the briefing headline were in
+    Chinese while the account language was `en`. Reloads and both toggles behaved correctly afterwards.
+- Copy: landing FAQ now names Cloudflare Workers AI and Azure AI Document Intelligence (it said Azure OpenAI or
+  Claude); `DEMO_SCRIPT.md` drops the removed Haunted theme and adds a pre-recording checklist.
+- Brand: mark and illustrations made with the `ip-as-logo` skill and Oil Motion's `image_job.py` (GPT-Image-2
+  through ZenMux). Sources, prompts and rejected candidates live outside the repo in `~/dev/PaperTrail/brand-candidates/`.
+- Local setup notes: Kiro launched from the Dock cannot find `npx`/`uv` (nvm and `~/.local/bin` are not on its
+  PATH), so MCP servers need absolute paths; the devtools MCP also needs Full Disk Access for Kiro to read Chrome's
+  `DevToolsActivePort`. Oil Motion needs `SSL_CERT_FILE` pointed at certifi's bundle (Homebrew Python 3.14 has no
+  CA certs). A local `papertrail` database was created in `.pgdata` for `make api`.
+
+Open items, in order:
+1. Landing page against tasteskill: `consistency.mjs` found 140 FAIL / 75 WARN (layout structure, not the brand
+   work); fix or waive with reasons, then run `gate.mjs` until `GATE: PASS`. The gate is armed for
+   `http://localhost:5173/`.
+2. Owner: Kiro credit request by **Tue Dec 1, 12:00 PM PT**; record the video after 00:00 UTC following
+   `docs/DEMO_SCRIPT.md`; submit by **Fri Dec 4, 2:00 PM PT**.
+
 ## 2026-11-29 — Translation fix live; handoff for the next session
 
 - PR #23 merged (`ddc5ef9`): a failed translation call now returns `available: false` instead of an empty success;
