@@ -127,6 +127,66 @@ async def test_errors_map_to_upstream_codes() -> None:
     assert e.value.code == "llm_rate_limited" and "Cloudflare" in e.value.message
 
 
+ALLOWANCE_USED_UP = {
+    "errors": [{"code": 4006, "message": "you have used up your daily free allocation of 10,000 neurons"}],
+    "success": False,
+    "result": None,
+    "messages": [],
+}
+
+
+def _retrying_provider(handler: Any) -> tuple[CloudflareProvider, list[httpx.Request]]:
+    """Like `_provider`, but keeps the SDK's default max_retries=2."""
+    seen: list[httpx.Request] = []
+
+    def record(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return handler(request)
+
+    p = CloudflareProvider(_settings(), http_client=httpx.AsyncClient(transport=httpx.MockTransport(record)))
+    return p, seen
+
+
+async def test_daily_allowance_used_up_is_not_retried() -> None:
+    p, seen = _retrying_provider(lambda r: httpx.Response(429, json=ALLOWANCE_USED_UP))
+    with pytest.raises(UpstreamError) as e:
+        await p.complete(
+            system="s", messages=[Message("user", "q")], tools=[], max_tokens=50, purpose="agent"
+        )
+    assert e.value.code == "llm_quota_exhausted" and len(seen) == 1
+
+
+async def test_other_rate_limits_are_still_retried() -> None:
+    p, seen = _retrying_provider(
+        lambda r: httpx.Response(
+            429, headers={"retry-after-ms": "1"}, json={"errors": [{"code": 3040, "message": "capacity"}]}
+        )
+    )
+    with pytest.raises(UpstreamError) as e:
+        await p.complete(
+            system="s", messages=[Message("user", "q")], tools=[], max_tokens=50, purpose="agent"
+        )
+    assert e.value.code == "llm_rate_limited" and len(seen) == 3
+
+
+async def test_gateway_goes_offline_until_utc_midnight_after_4006() -> None:
+    from datetime import UTC, datetime
+
+    p, seen = _retrying_provider(lambda r: httpx.Response(429, json=ALLOWANCE_USED_UP))
+    gw = build_gateway(_settings(env="test"))
+    gw.provider = p
+    now = datetime(2026, 11, 29, 18, 30, tzinfo=UTC)
+    gw.clock = lambda: now
+    for _ in range(3):
+        result, degraded = await gw.complete(
+            system="s", messages=[Message("user", "q")], tools=[], purpose="agent"
+        )
+        assert degraded and result.model == "offline"
+    assert len(seen) == 1  # one call total, not three per request
+    assert not gw.available()  # what /api/meta reports as llm_available
+    assert gw.quota_reset_at == datetime(2026, 11, 30, tzinfo=UTC)
+
+
 async def test_llama_models_get_no_reasoning_parameter() -> None:
     p, seen = _provider(
         lambda r: _chat({"content": "hi"}), cloudflare_model="@cf/meta/llama-3.3-70b-instruct-fp8-fast"

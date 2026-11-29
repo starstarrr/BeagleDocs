@@ -11,7 +11,7 @@ import asyncio
 import logging
 import time
 import uuid
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -29,6 +29,12 @@ from papertrail.llm.types import Completion, Message, Provider, Purpose, ToolSpe
 from papertrail.metrics import span
 
 log = logging.getLogger(__name__)
+
+QUOTA_EXHAUSTED = "llm_quota_exhausted"  # provider allowance used up until its daily reset (00:00 UTC)
+
+
+def next_utc_midnight(now: datetime) -> datetime:
+    return datetime.combine(now.astimezone(UTC).date() + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
 
 
 @dataclass
@@ -63,6 +69,8 @@ class LlmGateway:
         self.offline = OfflineProvider()
         self.breaker = CircuitBreaker()
         self.record_usage = settings.env != "test"
+        self.clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+        self.quota_reset_at: datetime | None = None  # per process; the API and the worker each learn it once
 
     @property
     def is_offline(self) -> bool:
@@ -175,8 +183,24 @@ class LlmGateway:
             metrics.LLM_LATENCY.labels(self.provider.name, purpose).observe(time.monotonic() - started)
             metrics.BREAKER_OPEN.set(1 if self.breaker.opened_at is not None else 0)
 
+    def _quota_exhausted(self) -> bool:
+        if self.quota_reset_at is not None and self.clock() >= self.quota_reset_at:
+            self.quota_reset_at = None
+        return self.quota_reset_at is not None
+
+    def _failed(self, e: Exception) -> None:
+        """A used-up daily allowance turns the provider off until the reset; anything else feeds the breaker."""
+        if isinstance(e, UpstreamError) and e.code == QUOTA_EXHAUSTED:
+            self.quota_reset_at = next_utc_midnight(self.clock())
+            log.warning(
+                "llm_quota_exhausted",
+                extra={"provider": self.provider.name, "until": self.quota_reset_at.isoformat()},
+            )
+        else:
+            self.breaker.failure()
+
     def available(self) -> bool:
-        return not self.is_offline and self.breaker.allow()
+        return not self.is_offline and not self._quota_exhausted() and self.breaker.allow()
 
     # ---- calls --------------------------------------------------------------------------------------
     async def complete(
@@ -214,7 +238,7 @@ class LlmGateway:
             except BudgetExceeded:
                 log.info("llm_budget_exceeded")
             except (UpstreamError, TimeoutError) as e:
-                self.breaker.failure()
+                self._failed(e)
                 log.warning(
                     "llm_call_failed", extra={"code": getattr(e, "code", "timeout"), "purpose": purpose}
                 )
@@ -272,8 +296,8 @@ class LlmGateway:
                         raise
         except BudgetExceeded:
             return None
-        except (UpstreamError, TimeoutError):
-            self.breaker.failure()
+        except (UpstreamError, TimeoutError) as e:
+            self._failed(e)
             log.warning("llm_structured_failed", extra={"purpose": purpose})
         return None
 
