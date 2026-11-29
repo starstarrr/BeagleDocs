@@ -49,9 +49,10 @@ jobs:
           PAPERTRAIL_DATABASE_URL: ${{ secrets.PAPERTRAIL_DATABASE_URL }}
         run: uv sync --frozen --no-dev --package papertrail && cd services/api && uv run alembic upgrade head
       - name: Roll out API and worker
+        # No --revision-suffix: Express environments reject it (ExpressRevisionSuffixNotSupported).
         run: |
-          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" --image "$IMAGE" --revision-suffix "r${GITHUB_RUN_NUMBER}"
-          az containerapp update -g "$RESOURCE_GROUP" -n "$WORKER_APP" --image "$IMAGE" --revision-suffix "r${GITHUB_RUN_NUMBER}"
+          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" --image "$IMAGE"
+          az containerapp update -g "$RESOURCE_GROUP" -n "$WORKER_APP" --image "$IMAGE"
       - name: Post-deploy smoke test
         run: |
           FQDN=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query properties.configuration.ingress.fqdn -o tsv)
