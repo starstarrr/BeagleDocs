@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Download, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CalendarFeed, ConnectedEmail } from "../components/Integrations";
 import { PageHeader } from "../components/ui";
 import { api, del, patch, post } from "../lib/api";
@@ -187,7 +187,10 @@ function Account({ ws, canDeleteWorkspace }: { ws?: Workspace; canDeleteWorkspac
   return (
     <section className="card space-y-4 p-5" aria-label="Your data">
       <h2 className="text-[22px] font-medium tracking-tight">Your data</h2>
-      <a className="btn btn-outline" href="/api/account/export"><Download size={16} /> Export everything (JSON)</a>
+      <div className="flex flex-wrap items-center gap-3">
+        <a className="btn btn-outline" href="/api/account/export"><Download size={16} /> Export everything (JSON)</a>
+        <Link className="text-sm text-accent underline-offset-2 hover:underline" to="/privacy">How your data is handled</Link>
+      </div>
       {ws?.role === "owner" && canDeleteWorkspace && (
         <div>
           <button className="btn btn-ghost text-danger" onClick={async () => {

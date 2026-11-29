@@ -54,6 +54,11 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         {mode === "login" && <Link className="link block text-sm" to="/forgot-password">Forgot your password?</Link>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <button className="btn btn-primary w-full justify-center" disabled={busy}>{mode === "login" ? "Sign in" : "Create account"}</button>
+        {mode === "register" && (
+          <p className="text-center text-xs text-ink-faint">
+            See how your data is stored and processed in the <Link className="text-accent underline-offset-2 hover:underline" to="/privacy">privacy notice</Link>.
+          </p>
+        )}
         <p className="text-center text-sm text-ink-soft">
           {mode === "login" ? <>New here? <Link className="text-accent" to="/register">Create an account</Link></> : <>Have an account? <Link className="text-accent" to="/login">Sign in</Link></>}
           {" · "}<Link className="text-accent" to="/">Try the demo</Link>

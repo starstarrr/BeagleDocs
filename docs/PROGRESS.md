@@ -2,6 +2,16 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Privacy notice, housekeeping, resume bullets
+
+- `/privacy` page in plain language, naming every service that sees user data (Cloudflare Workers AI, Azure AI
+  Document Intelligence, optional Gmail), where data lives, retention and deletion; linked from the landing
+  footer, registration and Settings.
+- Hourly housekeeping in both worker modes (the embedded worker on Render previously never cleaned up demo
+  accounts): expired refresh/reset tokens, done jobs after 14 days, dead jobs after 30.
+- Dependabot ignores Python >=3.13 images until the whole project moves off 3.12; PR #21 closed with a note.
+- `docs/RESUME_BULLETS.md` rewritten with current, sourced numbers and new interview stories.
+
 ## 2026-11-29 — Dependency updates (replaces Dependabot PRs #2, #5, #9-#13)
 
 - Taken: uvicorn 0.55, SQLAlchemy 2.1.9, hatchling >=1.33, scikit-build-core 1.x + pybind11 3.x for the C++ engine

@@ -8,6 +8,7 @@ import { DocumentView, Documents } from "./pages/Documents";
 import { GraphPage } from "./pages/Graph";
 import { Landing } from "./pages/Landing";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset";
+import { Privacy } from "./pages/Privacy";
 import { Profile } from "./pages/Profile";
 import { Settings } from "./pages/Settings";
 import { Timeline } from "./pages/Timeline";
@@ -37,6 +38,7 @@ export default function App() {
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/w/:wsId" element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Navigate to="today" replace />} />
         <Route path="today" element={<Today />} />

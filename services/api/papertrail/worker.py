@@ -94,6 +94,38 @@ async def cleanup_demo_accounts() -> None:
         )
 
 
+async def housekeeping(now: datetime | None = None) -> dict[str, int]:
+    """Hourly: expired demo accounts, expired sign-in and reset tokens, finished jobs. Rotated refresh tokens
+    are kept until they expire, because reuse detection needs them to recognise a stolen token."""
+    from papertrail.db.models import Job, PasswordResetToken, RefreshToken
+
+    now = now or datetime.now(UTC)
+    grace = timedelta(days=1)
+    counts: dict[str, int] = {}
+    await cleanup_demo_accounts()
+    async with global_session() as s, s.begin():
+        for name, stmt in (
+            ("refresh_tokens", delete(RefreshToken).where(RefreshToken.expires_at < now - grace)),
+            ("reset_tokens", delete(PasswordResetToken).where(PasswordResetToken.expires_at < now - grace)),
+            ("done_jobs", delete(Job).where(Job.status == "done", Job.created_at < now - timedelta(days=14))),
+            ("dead_jobs", delete(Job).where(Job.status == "dead", Job.created_at < now - timedelta(days=30))),
+        ):
+            counts[name] = (await s.execute(stmt)).rowcount or 0  # type: ignore[attr-defined]
+    log.info("housekeeping_done", extra=counts)
+    return counts
+
+
+async def maybe_housekeep(state: dict[str, datetime]) -> None:
+    now = datetime.now(UTC)
+    if now - state.get("housekeeping", datetime.min.replace(tzinfo=UTC)) < timedelta(hours=1):
+        return
+    state["housekeeping"] = now
+    try:
+        await housekeeping(now)
+    except Exception:
+        log.warning("housekeeping_failed", exc_info=True)
+
+
 async def main_async() -> None:
     setup(get_settings())
     stop = asyncio.Event()
@@ -104,7 +136,6 @@ async def main_async() -> None:
         except NotImplementedError:  # pragma: no cover - Windows
             pass
     log.info("worker_started")
-    last_cleanup = datetime.min.replace(tzinfo=UTC)
     reminder_state: dict[str, datetime] = {}
     while not stop.is_set():
         await maybe_send_reminders(reminder_state)
@@ -113,12 +144,7 @@ async def main_async() -> None:
         except Exception:
             log.exception("worker_loop_error")
             busy = False
-        if datetime.now(UTC) - last_cleanup > timedelta(hours=1):
-            try:
-                await cleanup_demo_accounts()
-            except Exception:
-                log.warning("demo_cleanup_failed", exc_info=True)
-            last_cleanup = datetime.now(UTC)
+        await maybe_housekeep(reminder_state)
         if not busy:
             try:
                 await asyncio.wait_for(stop.wait(), IDLE_SLEEP)
@@ -134,6 +160,7 @@ async def embedded_loop() -> None:
     reminder_state: dict[str, datetime] = {}
     while True:
         await maybe_send_reminders(reminder_state)
+        await maybe_housekeep(reminder_state)
         try:
             busy = await run_one()
         except asyncio.CancelledError:

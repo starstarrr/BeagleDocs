@@ -60,9 +60,10 @@ automatically; **Open** = not done.
 1. Multi-replica rate limiting needs an edge rule (Cloudflare) or Redis; current limits are per process.
 2. Malware scanning of uploads (Defender for Storage) is not enabled.
 3. OCR (Azure Document Intelligence, keyless) runs only when `PAPERTRAIL_DOCINTEL_ENDPOINT` is set; otherwise scans fail with `ocr_not_configured`. Not yet tested against the live service.
-4. No independent penetration test. Before real users: review DAST results, add account deletion UI and a
-   privacy policy that names the model provider.
-5. Refresh-token cleanup job (expired rows) not scheduled yet.
+4. No independent penetration test. Before real users: review DAST results. (Account deletion UI and a privacy
+   notice naming the model and OCR providers are done: Settings and `/privacy`.)
+5. Done: hourly housekeeping deletes expired refresh and reset tokens (rotated ones stay until expiry for reuse
+   detection) and finished jobs (`worker.housekeeping`, `test_housekeeping.py`).
 6. **Prisma Postgres bypasses RLS in production.** Its only login is a "restricted superuser": it cannot create
    a separate non-superuser role, and superusers bypass row-level security even with `FORCE` (checked on
    2026-11-28 with a deny-all policy on a temporary table). Tenant isolation there rests on the server-side
