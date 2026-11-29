@@ -2,6 +2,36 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-11-29 — Translation fix live; handoff for the next session
+
+- PR #23 merged (`ddc5ef9`): a failed translation call now returns `available: false` instead of an empty success;
+  the web shows "showing the original". All 14 CI checks passed.
+- Rolled out by hand: `az containerapp update -g papertrail-rg -n papertrail-api|papertrail-worker --image
+  ghcr.io/starstarrr/papertrail-api:sha-ddc5ef9b0021e026de8c231fa73eb82c2bdae957`. `/readyz` ready, revision
+  healthy with 100% traffic. Live check with a demo account: `/plan` 200 in 1.0 s; `/translate` returned
+  `{"translations":[null],"available":false}`, as designed.
+- Why translate failed live: Cloudflare Workers AI answered 429, code 4006 "used up your daily free allocation of
+  10,000 neurons" (resets 00:00 UTC). `llm_usage` shows only 8 Cloudflare calls in the last 30 hours, so most of
+  the allowance went elsewhere on the same Cloudflare account (local runs or evals; not confirmed).
+- This checkout has no Terraform state (backend is commented out, no local state file). Do not run
+  `terraform apply` from here: it would try to create everything again. Use `az containerapp update` for images.
+
+Open items, in order:
+1. `deploy-azure.yml`: Express environments reject `--revision-suffix` (`ExpressRevisionSuffixNotSupported`).
+   Remove the flag. The workflow still skips itself (no `AZURE_CLIENT_ID`; UBC's tenant blocks app registrations).
+2. Gateway: when Cloudflare returns code 4006 (daily allowance used up), every request still makes 3 failing calls
+   (SDK `max_retries=2`) before falling back. Recognise it and go offline until the next 00:00 UTC; `/meta`
+   `llm_available` should then be false. Add a unit test with `httpx.MockTransport`.
+3. Docs: README live-demo link is still "add URL after deploy" (URL:
+   https://papertrail-api.salmonground-18bdcebb.canadacentral.azurecontainerapps.io); test count says 139 (now 182
+   Python); OWNER_TODO still lists done items (push `feat/foundation`, make the repo public: it is public and MIT).
+4. Before the owner records the video: walk the live site through `docs/DEMO_SCRIPT.md` in the browser (Haunted
+   theme, conflict card, evidence highlight, agent, Chinese mode). The owner wants to watch live through the
+   chrome-devtools MCP (`~/.kiro/settings/mcp.json`, `--autoConnect` to the owner's running Chrome): first call
+   `list_pages` only, and do not open tabs or change pages without asking.
+- Owner-only deadlines: Kiro credit request by **Tue Dec 1, 12:00 PM PT**; Kiroween submission by **Fri Dec 4,
+  2:00 PM PT**.
+
 ## 2026-11-29 — Bilingual mode (English / 简体中文)
 
 - Language setting per account (`users.language`, migration 0005, `PATCH /auth/me`), a toggle in the header and in
