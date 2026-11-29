@@ -37,7 +37,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     <div className="flex min-h-full items-center justify-center px-4">
       <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8">
         <div className="flex items-center justify-between"><Logo /><LanguageToggle /></div>
-        <h1 className="text-[28px] leading-tight">{mode === "login" ? t("Sign in to PaperTrail") : t("Create your PaperTrail account")}</h1>
+        <h1 className="text-[28px] leading-tight">{mode === "login" ? t("Sign in") : t("Create your PaperTrail account")}</h1>
         {mode === "register" && (
           <label className="block text-sm font-medium">{t("Name")}
             <input className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" />
