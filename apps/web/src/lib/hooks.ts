@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "./api";
-import type { Approval, DocumentItem, Fact, Meta, Plan, Workspace } from "./types";
+import type { Approval, DocumentItem, Fact, Member, Meta, Plan, Workspace } from "./types";
 
 export function useWorkspaceId(): string {
   const { wsId } = useParams();
@@ -51,4 +51,8 @@ export function useApprovals(wsId: string) {
 
 export function useFacts(wsId: string) {
   return useQuery({ queryKey: ["facts", wsId], queryFn: () => api<Fact[]>(`/workspaces/${wsId}/facts`), enabled: !!wsId });
+}
+
+export function useMembers(wsId: string) {
+  return useQuery({ queryKey: ["members", wsId], queryFn: () => api<Member[]>(`/workspaces/${wsId}/members`), enabled: !!wsId, staleTime: 60_000 });
 }

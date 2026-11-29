@@ -1,0 +1,11 @@
+Passport Program — Appointment confirmation
+
+Dear Alex Rivera,
+
+Your passport expires on {{D+120|long}}. Many countries require at least six months of validity for entry.
+
+Your appointment at the downtown passport office is on {{D+18|long}} at 10:30 a.m.
+
+You must bring two identical passport photos and your current passport to the appointment.
+
+Passport Program

@@ -87,7 +87,8 @@ def _kind(text: str, has_date: bool, has_money: bool) -> Kind | None:
     if has_money and has_date and re.search(r"\b(pay|fee|tuition|payment|deposit|due|owing|balance)\b", t):
         return "payment"
     if re.search(r"\b(renew|renewal|expire|expires|expiry)\b", t):
-        return "renewal"
+        # A dated expiry, or an action about it; a heading like "Policy renewal notice" is neither.
+        return "renewal" if has_date or _REQUIRED.search(text) or _ACTION.search(text) else None
     if re.search(r"\b(interview|appointment|orientation|meeting|exam|session)\b", t) and has_date:
         return "appointment"
     if has_date and (deadline_strength(text) > 0 or _ACTION.search(text)):
@@ -109,7 +110,7 @@ _TZ_WORDS = re.compile(
     r"^\s*(?:(?:Pacific|Eastern|Central|Mountain|Atlantic)\s+)?(?:(?:Standard|Daylight)\s+)?Time\b", re.I
 )
 _PASSIVE = re.compile(
-    r"^(.{3,60}?)\s+(?:must|should|need to)\s+be\s+(submitted|returned|paid|completed|signed|received|uploaded|sent)\b(.*)$",
+    r"^(.{3,60}?)\s+(?:must|should|need to)\s+be\s+(submitted|returned|paid|completed|signed|received|uploaded|sent|filed|renewed)\b(.*)$",
     re.I,
 )
 _PASSIVE_VERB = {
@@ -121,9 +122,20 @@ _PASSIVE_VERB = {
     "received": "Deliver",
     "uploaded": "Upload",
     "sent": "Send",
+    "filed": "File",
+    "renewed": "Renew",
 }
 _SUBJECT_DUE = re.compile(r"^(.{3,80}?)\s+(?:is|are)\s+due\b", re.I)
 _LEAD_TIME = re.compile(r"\bneed(?:s)?\s+at\s+least\s+(\w+)\s+(days?|weeks?)\s+to\s+([^.;]{3,80})", re.I)
+_NOTICE = re.compile(
+    r"\b(?:at\s+least\s+|no\s+(?:later|less)\s+than\s+|a\s+minimum\s+of\s+)?(\d+|one|two|three|four|five|six|seven|"
+    r"eight|nine|ten|fourteen|thirty|sixty|ninety|a|one\s+full)\s+(calendar\s+|business\s+|full\s+)?"
+    r"(days?|weeks?|months?)(?:['’]s?)?\s+(?:(?:prior\s+)?written\s+)?(?:notice\s+)?(?:before|prior\s+to|in\s+advance\s+of)\b",
+    re.I,
+)
+_NOTICE_CUE = re.compile(r"\b(notice|cancel|terminat|renew|not\s+to\s+renew|end\s+(?:the|your|this))", re.I)
+_ENDS_STRONG = re.compile(r"\b(ends?|expires?|expiry|terminates?|end\s+of\s+the\s+term)\b", re.I)
+_ENDS = re.compile(r"\b(ends?|expires?|expiry|renews?|renewal|terminat\w*|term\s+of)\b", re.I)
 _NUMBER_WORDS = {
     "one": 1,
     "two": 2,
@@ -137,7 +149,70 @@ _NUMBER_WORDS = {
     "ten": 10,
     "fourteen": 14,
     "thirty": 30,
+    "sixty": 60,
+    "ninety": 90,
+    "a": 1,
+    "one full": 1,
 }
+
+
+def _months_back(d: date, months: int) -> date:
+    y, m = divmod(d.year * 12 + (d.month - 1) - months, 12)
+    m += 1
+    days_in = [
+        31,
+        29 if y % 4 == 0 and (y % 100 or y % 400 == 0) else 28,
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ]
+    return date(y, m, min(d.day, days_in[m - 1]))
+
+
+def _notice_title(text: str) -> str:
+    t = text.lower()
+    if re.search(r"intention to renew|wish to renew|whether (?:you|it) will renew", t):
+        return "Last day to say whether you will renew"
+    if re.search(r"tenanc|lease|rental", t):
+        what = "end the tenancy"
+    elif "terminat" in t:
+        what = "terminate the agreement"
+    elif re.search(r"not\s+(?:to\s+)?renew|non-renewal", t):
+        what = "stop the renewal"
+    elif re.search(r"cancel", t):
+        what = "cancel before it renews" if "renew" in t else "cancel"
+    else:
+        what = "give the required notice"
+    return (
+        f"Last day to give notice to {what}"
+        if what != "give the required notice"
+        else "Last day to give notice"
+    )
+
+
+def notice_days(text: str, stated: date | None) -> int:
+    """Days of notice the sentence asks for before a date ("60 days before", "one month's notice prior to"),
+    converted exactly for months when the date is known; 0 when there is no notice period."""
+    m = _NOTICE.search(text)
+    if not m or not _NOTICE_CUE.search(text):
+        return 0
+    raw = m.group(1).lower()
+    n = int(raw) if raw.isdigit() else _NUMBER_WORDS.get(" ".join(raw.split()), 0)
+    unit = m.group(3).lower()
+    if n <= 0:
+        return 0
+    if unit.startswith("month"):
+        return (stated - _months_back(stated, n)).days if stated else 30 * n
+    if m.group(2) and m.group(2).lower().startswith("business"):
+        return n + 2 * (n // 5)  # business days, counting the weekends in between
+    return n * 7 if unit.startswith("week") else n
 
 
 def _title(text: str, date_spans: list[tuple[int, int]], kind: str = "task") -> str:
@@ -164,6 +239,9 @@ def _title(text: str, date_spans: list[tuple[int, int]], kind: str = "task") -> 
     core = text[m.start() :] if m and m.start() < len(text) * 0.6 else text
     core = re.sub(r"\s+", " ", core).strip(" .;:,")
     core = re.sub(r"\s+([;:,.])", r"\1", core)
+    core = re.sub(
+        r"\s+(?:is|are|was|will be|is scheduled|is set)$", "", core
+    )  # "The design review meeting is"
     core = core[0].upper() + core[1:] if core else core
     return core if len(core) <= 90 else core[:87].rsplit(" ", 1)[0] + "…"
 
@@ -183,20 +261,39 @@ def extract(text: str, anchor: date) -> Extraction:
         mentions = [m for m in find_dates(s.text, anchor) if m.value is not None]
         money = _MONEY.search(s.text)
         kind = _kind(s.text, bool(mentions), bool(money))
+        notice_ref = None
+        if _NOTICE.search(s.text) and _NOTICE_CUE.search(s.text) and not mentions:
+            # "You must give one month's written notice before your tenancy ends." The date is usually in the
+            # sentence just before ("Your tenancy ends on August 31, 2027.").
+            # An end or expiry date wins over a nearer "renew by" date ("sign to renew by X" is a different act).
+            for cue in (_ENDS_STRONG, _ENDS):
+                for back in sents[max(0, si - 3) : si][::-1]:
+                    ref_dates = [m for m in find_dates(back.text, anchor) if m.value is not None]
+                    if ref_dates and cue.search(back.text):
+                        notice_ref = max(ref_dates, key=lambda m: m.confidence)
+                        break
+                if notice_ref is not None:
+                    break
+            if notice_ref is not None:
+                kind = "renewal" if re.search(r"renew", s.text, re.I) else "deadline"
         if kind is None:
             continue
-        best = max(mentions, key=lambda m: m.confidence) if mentions else None
+        best = max(mentions, key=lambda m: m.confidence) if mentions else notice_ref
         amount = float(money.group(2).replace(",", "")) if money and kind == "payment" else None
         currency = _CURRENCY.get(money.group(1), "CAD") if money and kind == "payment" else None
         strength = deadline_strength(s.text)
         confidence = round(min(0.95, 0.45 + 0.25 * strength + (0.2 * best.confidence if best else 0.1)), 2)
+        notice = notice_days(s.text, best.value if best else None)
         items.append(
             ExtractedItem(
-                title=_title(s.text, [(m.start, m.end) for m in mentions], kind),
+                title=_notice_title(s.text)
+                if notice
+                else _title(s.text, [(m.start, m.end) for m in mentions], kind),
                 kind=kind,
                 quote=s.text,
                 due_text=best.text if best else None,
                 duration_days=_duration(s.text, kind),
+                notice_days=notice,
                 amount=amount,
                 currency=currency,
                 depends_on=[],

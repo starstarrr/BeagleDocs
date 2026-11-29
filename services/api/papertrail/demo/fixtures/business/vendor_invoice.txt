@@ -1,0 +1,10 @@
+Brightpath Print Co.
+INVOICE #4471
+
+Bill to: Northwind Studio Ltd.
+Invoice date: {{D-9|long}}
+
+Trade show banners (3) .......... $3,850.00
+Total due: $3,850.00
+
+Please pay the invoice total of $3,850.00 by {{D+21|long}}.

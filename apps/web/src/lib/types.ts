@@ -16,7 +16,9 @@ export interface Obligation {
   document_id: string | null; document_name: string | null; evidence_quote: string; evidence_start: number | null;
   evidence_end: number | null; page: number | null; source: string; latest_start: string | null;
   slack_days: number | null; risk: Risk; critical: boolean; depends_on: string[];
+  assignee_id?: string | null; assignee_name?: string | null;
 }
+export interface Member { user_id: string; display_name: string; email: string; role: "owner" | "editor" | "viewer"; is_you: boolean }
 export interface Conflict { kind: "infeasible" | "order" | "overload"; message: string; obligation_ids: string[]; day: string | null; severity: string }
 export interface Plan {
   today: string; obligations: Obligation[]; conflicts: Conflict[]; critical_path: string[]; focus: string[];

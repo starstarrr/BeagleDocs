@@ -1,0 +1,11 @@
+Coastline Auto Insurance
+Policy renewal notice
+
+Policy holder: Alex Rivera
+Vehicle: 2019 Honda Civic
+
+Your auto insurance policy expires on {{D+30|long}}.
+
+Please pay the renewal premium of $1,286.00 by {{D+25|long}} to keep your coverage.
+
+You must provide a copy of your current driver's licence before the policy can be renewed.

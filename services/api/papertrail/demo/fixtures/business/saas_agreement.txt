@@ -1,0 +1,9 @@
+Cloudline Software Inc. — Subscription Agreement (summary)
+
+Customer: Northwind Studio Ltd.
+
+The current subscription term ends on {{D+95|long}}. The agreement renews automatically for another year unless either party gives written notice of non-renewal at least 60 days before the renewal date.
+
+The annual fee of $14,400.00 must be paid by {{D+10|long}}.
+
+The customer must provide an updated list of authorized users each year.

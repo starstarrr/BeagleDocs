@@ -1,0 +1,26 @@
+{
+  "note": "Gold labels for the Personal demo documents (services/api/papertrail/demo/fixtures/personal). A development set: the rule extractor was adjusted while writing it, so it is a regression check, not a generalization score (that is evals/heldout). 'due' is days after the demo day; 'due_months_before' is [days, months] for notice periods counted in calendar months.",
+  "documents": {
+    "apartment_lease.txt": [
+      {"contains": "two months' written notice", "kind": "deadline", "due_months_before": [75, 2]},
+      {"contains": "smoke alarm inspection", "kind": "deadline", "due": 14},
+      {"contains": "Rent of $1,980.00", "optional": true}
+    ],
+    "streaming_renewal.eml": [
+      {"contains": "turn off auto-renew at least 7 days", "kind": "renewal", "due": 33}
+    ],
+    "car_insurance.txt": [
+      {"contains": "policy expires", "kind": "renewal", "due": 30},
+      {"contains": "renewal premium of $1,286.00", "kind": "payment", "due": 25},
+      {"contains": "copy of your current driver's licence", "kind": "requirement"}
+    ],
+    "hydro_bill.txt": [
+      {"contains": "pay your balance of $86.40", "kind": "payment", "due": 12}
+    ],
+    "passport_letter.txt": [
+      {"contains": "passport expires", "kind": "renewal", "due": 120},
+      {"contains": "appointment at the downtown passport office", "kind": "appointment", "due": 18},
+      {"contains": "two identical passport photos", "kind": "requirement"}
+    ]
+  }
+}

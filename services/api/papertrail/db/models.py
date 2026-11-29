@@ -216,6 +216,9 @@ class Obligation(TimestampMixin, Base):
     page: Mapped[int | None] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String(16), default="rule")
     fingerprint: Mapped[str] = mapped_column(String(64))
+    assignee_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )  # who on the team owns it (shared workspaces)
     __table_args__ = (UniqueConstraint("workspace_id", "fingerprint", name="uq_obligations_fingerprint"),)
 
 

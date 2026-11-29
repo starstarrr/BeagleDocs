@@ -1,0 +1,9 @@
+Pacific Hydro — Electricity statement
+
+Account holder: Alex Rivera
+Billing period ending: {{D-5|long}}
+
+Amount due: $86.40
+Please pay your balance of $86.40 by {{D+12|long}}.
+
+Tip: sign up for equal payments to spread costs over the year.

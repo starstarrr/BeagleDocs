@@ -67,8 +67,9 @@ From `make eval` (`evals/reports/latest.md`, offline provider) and `make bench` 
 | --- | --- |
 | Hybrid retrieval Recall@3 (15 queries) | **0.933** vs 0.867 BM25-only and 0.867 vector-only |
 | Evidence validity (stored quotes that match the source at their offsets) | **1.0** |
-| Extraction F1, held-out documents (offline rule extractor, never tuned on them) | **0.778** (P 0.70, R 0.875) |
+| Extraction F1, held-out documents (offline rule extractor, never tuned on them) | **0.875** (P 0.875, R 0.875; was 0.778 before a general rule change, see PROGRESS) |
 | Extraction F1, demo documents (used during development, so a regression check only) | 1.0 |
+| Personal and Business packs (bills, auto-renewals, leases, contracts with notice periods, filings; development sets) | F1 1.0 / 1.0, dates 1.0 (notice periods counted back from the stated date), Business conflict found |
 | Cross-document conflict detection on the demo semester | found |
 | Document prompt-injection eval (no actions proposed, nothing sent) | resisted |
 | C++ vs pure-Python engine | 5–9x faster BM25, 4x graph analysis; NumPy beats it on vector search (see the doc for why) |

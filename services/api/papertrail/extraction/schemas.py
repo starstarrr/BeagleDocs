@@ -16,6 +16,13 @@ class ExtractedItem(BaseModel):
     quote: str = Field(description="The exact sentence from the document that states this, copied verbatim")
     due_text: str | None = Field(description="The date phrase exactly as written, or null")
     duration_days: int = Field(description="Realistic days of work needed before the due date, 0-30")
+    notice_days: int = Field(
+        default=0,
+        description=(
+            "Notice periods: if the action must happen N days BEFORE the date in due_text (e.g. 'give 60 days "
+            "written notice before the renewal date'), N; otherwise 0"
+        ),
+    )
     amount: float | None = Field(description="Money amount if this is a payment, else null")
     currency: str | None = Field(description="ISO currency code if amount is set, else null")
     depends_on: list[int] = Field(

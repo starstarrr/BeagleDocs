@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { AlertOctagon, Bot, CalendarDays, Check, Copy, Download, FileText, Flame, Route, Sunrise } from "lucide-react";
+import { AlertOctagon, Bot, CalendarDays, Check, Copy, Download, FileText, Flame, ListChecks, Route, Sunrise, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Empty, KindTag, PageHeader, RiskBadge, Spinner } from "../components/ui";
 import { api, patch } from "../lib/api";
 import { fmtDate, relative } from "../lib/format";
-import { useDocuments, usePlan, useWorkspaceId } from "../lib/hooks";
+import { useDocuments, useMembers, usePlan, useWorkspaceId, useWorkspaces } from "../lib/hooks";
 import type { Digest, Obligation } from "../lib/types";
 
 export function Today() {
@@ -18,6 +18,10 @@ export function Today() {
   if (isLoading || !plan) return <Spinner label="Reading your paper trail" />;
   const byId = new Map(plan.obligations.map((o) => [o.id, o]));
   const focus = plan.focus.map((id) => byId.get(id)).filter((o): o is Obligation => !!o);
+  const focusIds = new Set(plan.focus);
+  const rest = plan.obligations
+    .filter((o) => o.status === "open" && !focusIds.has(o.id))
+    .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
 
   return (
     <div className="space-y-6">
@@ -75,6 +79,16 @@ export function Today() {
           <ul className="space-y-2">{focus.map((o) => <ObligationRow key={o.id} o={o} today={plan.today} />)}</ul>
         )}
       </section>
+
+      {rest.length > 0 && (
+        <details className="group space-y-3" aria-label="Everything else">
+          <summary className="cursor-pointer list-none text-[22px] font-medium tracking-tight">
+            <span className="inline-flex items-center gap-2"><ListChecks size={18} className="text-accent" /> Everything else open ({rest.length})</span>
+            <span className="ml-2 text-sm font-normal text-ink-faint group-open:hidden">Show</span>
+          </summary>
+          <ul className="mt-3 space-y-2">{rest.map((o) => <ObligationRow key={o.id} o={o} today={plan.today} />)}</ul>
+        </details>
+      )}
     </div>
   );
 }
@@ -118,6 +132,32 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "da
   );
 }
 
+function OwnerPicker({ o }: { o: Obligation }) {
+  const wsId = useWorkspaceId();
+  const qc = useQueryClient();
+  const { data: members } = useMembers(wsId);
+  const { data: workspaces } = useWorkspaces();
+  const canWrite = workspaces?.find((w) => w.id === wsId)?.role !== "viewer";
+  const assign = useMutation({
+    mutationFn: (assignee_id: string | null) => patch(`/workspaces/${wsId}/obligations/${o.id}`, { assignee_id }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["plan", wsId] }),
+  });
+  if (!members || members.length < 2) return null; // owners only matter in shared workspaces
+  if (!canWrite) return <span className="inline-flex items-center gap-1"><UserRound size={12} /> {o.assignee_name ?? "No owner"}</span>;
+  return (
+    <label className="inline-flex items-center gap-1">
+      <UserRound size={12} aria-hidden />
+      <span className="sr-only">Owner of {o.title}</span>
+      <select className="rounded-md border border-line bg-transparent px-1.5 py-0.5 text-xs text-ink-soft hover:border-accent"
+        value={o.assignee_id ?? ""} disabled={assign.isPending}
+        onChange={(e) => assign.mutate(e.target.value || null)}>
+        <option value="">No owner</option>
+        {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.is_you ? `${m.display_name} (you)` : m.display_name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export function ObligationRow({ o, today }: { o: Obligation; today: string }) {
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
@@ -141,6 +181,7 @@ export function ObligationRow({ o, today }: { o: Obligation; today: string }) {
           <span className="inline-flex items-center gap-1"><CalendarDays size={12} /> {o.due_date ? <>Due {fmtDate(o.due_date)} ({relative(today, o.due_date)})</> : "No fixed date"}</span>
           {o.latest_start && <span>Start by {fmtDate(o.latest_start)}</span>}
           {o.amount != null && <span>{o.currency ?? ""} {o.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>}
+          <OwnerPicker o={o} />
         </div>
         {o.evidence_quote && o.document_id && (
           <Link to={`../documents/${o.document_id}?start=${o.evidence_start}&end=${o.evidence_end}`} className="mt-2 block border-l-2 border-line pl-2 text-xs italic text-ink-faint hover:text-ink-soft">

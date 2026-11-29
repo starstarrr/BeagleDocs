@@ -24,8 +24,17 @@ from papertrail.api.schemas import (
     PlanOut,
 )
 from papertrail.core.errors import Conflict, NotFound
-from papertrail.db.models import Document, Entity, EntityMention, Obligation, ObligationEdge, Workspace
-from papertrail.db.session import scoped_session
+from papertrail.db.models import (
+    Document,
+    Entity,
+    EntityMention,
+    Membership,
+    Obligation,
+    ObligationEdge,
+    User,
+    Workspace,
+)
+from papertrail.db.session import global_session, scoped_session
 from papertrail.digest.service import build_digest, render_html, render_text
 from papertrail.planner.service import PlannedItem, build_plan, this_week
 
@@ -39,8 +48,22 @@ def local_today(tz: str) -> date:
         return datetime.now(UTC).date()
 
 
-def _out(it: PlannedItem, o: Obligation) -> ObligationOut:
+async def member_names(workspace_id: uuid.UUID) -> dict[uuid.UUID, str]:
+    async with global_session() as s:
+        rows = (
+            await s.execute(
+                select(User.id, User.display_name)
+                .join(Membership, Membership.user_id == User.id)
+                .where(Membership.workspace_id == workspace_id)
+            )
+        ).all()
+    return {r.id: r.display_name for r in rows}
+
+
+def _out(it: PlannedItem, o: Obligation, names: dict[uuid.UUID, str] | None = None) -> ObligationOut:
     return ObligationOut(
+        assignee_id=o.assignee_id,
+        assignee_name=(names or {}).get(o.assignee_id) if o.assignee_id else None,
         id=o.id,
         title=o.title,
         kind=o.kind,
@@ -91,7 +114,8 @@ async def get_plan(
             .scalars()
             .all()
         }
-    items = [_out(it, obs[it.id]) for it in plan.items if it.id in obs]
+    names = await member_names(access.workspace_id)
+    items = [_out(it, obs[it.id], names) for it in plan.items if it.id in obs]
     focus = [it.id for it in this_week(plan)]
     stats = {
         "open": sum(1 for i in items if i.status == "open"),
@@ -166,7 +190,11 @@ async def patch_obligation(
         o = await s.get(Obligation, obligation_id)
         if o is None or o.workspace_id != access.workspace_id:
             raise NotFound("Obligation not found")
-        for field, value in body.model_dump(exclude_unset=True).items():
+        changes = body.model_dump(exclude_unset=True)
+        names = await member_names(access.workspace_id)
+        if changes.get("assignee_id") is not None and changes["assignee_id"] not in names:
+            raise Conflict("The assignee must be a member of this workspace", code="not_a_member")
+        for field, value in changes.items():
             setattr(o, field, value)
         await s.flush()
         name = (await s.get(Document, o.document_id)).filename if o.document_id else None  # type: ignore[union-attr]
@@ -182,7 +210,7 @@ async def patch_obligation(
             o.evidence_quote,
             o.confidence,
         )
-        return _out(it, o)
+        return _out(it, o, names)
 
 
 @router.post("/edges", status_code=201)

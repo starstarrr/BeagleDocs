@@ -1,0 +1,13 @@
+Cedar Lane Apartments
+Lease summary for Suite 308
+
+Dear Alex Rivera,
+
+Your current lease term ends on {{D+75|long}}. If you plan to move out, you must give two months' written notice before your lease ends.
+
+Rent of $1,980.00 is due on the first day of each month.
+
+Please book your annual smoke alarm inspection with the building manager by {{D+14|long}}.
+
+Thank you,
+Cedar Lane Property Office

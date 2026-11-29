@@ -7,9 +7,8 @@ import { PageHeader } from "../components/ui";
 import { api, del, patch, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useWorkspaceId, useWorkspaces } from "../lib/hooks";
-import type { Workspace } from "../lib/types";
+import type { Member, Workspace } from "../lib/types";
 
-interface Member { user_id: string; display_name: string; email: string; role: "owner" | "editor" | "viewer"; is_you: boolean }
 
 const PACKS = [
   { key: "student", label: "Student", hint: "Scholarships, co-op, courses, permits" },

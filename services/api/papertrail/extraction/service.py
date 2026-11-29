@@ -7,7 +7,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -31,7 +31,11 @@ SYSTEM = """You extract obligations from one document for the person who receive
 Rules:
 - Only include things the reader must do, pay, attend, renew or provide. Ignore general information.
 - `quote` must be one sentence copied character-for-character from the document. Never paraphrase it.
-- `due_text` is the date phrase exactly as written in that sentence, or null if there is none.
+- `due_text` is the date phrase exactly as written in that sentence, or null if there is none. For a notice period
+  whose date is stated in a nearby sentence (e.g. "Your lease ends on ..."), copy that date phrase.
+- Notice periods and auto-renewals ("cancel at least 30 days before the renewal date", "one month's written notice
+  before your tenancy ends"): set `notice_days` to the period in days; the deadline is that many days before the
+  date. Otherwise `notice_days` is 0.
 - Never invent dates, amounts, requirements or names. If unsure, lower `confidence` or leave the item out.
 - `kind`, pick the first that fits:
   payment = the reader must pay money; renewal = something expires or must be renewed or extended;
@@ -70,12 +74,15 @@ def _windows(text: str) -> list[str]:
 
 
 def _resolve_due(item: ExtractedItem, anchor: date) -> date | None:
+    """The stated date, moved earlier by the notice period when there is one (the real deadline is the last day
+    notice can be given, not the renewal or end date itself)."""
     for phrase in (item.due_text, item.quote):
         if not phrase:
             continue
         mentions = [m for m in find_dates(phrase, anchor) if m.value is not None]
         if mentions:
-            return max(mentions, key=lambda m: m.confidence).value
+            stated: date = max(mentions, key=lambda m: m.confidence).value  # type: ignore[assignment]
+            return stated - timedelta(days=max(0, min(730, item.notice_days)))
     return None
 
 
