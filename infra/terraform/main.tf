@@ -222,6 +222,11 @@ resource "azurerm_container_app_environment" "main" {
   resource_group_name        = azurerm_resource_group.main.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
   tags                       = local.tags
+
+  lifecycle {
+    # Azure adds a "Consumption" workload profile to new (Express) environments by itself
+    ignore_changes = [workload_profile]
+  }
 }
 
 locals {
