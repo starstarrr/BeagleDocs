@@ -26,6 +26,7 @@ class OpenAICompatProvider:
     name = "openai_compat"
     label = "Model provider"  # used in error messages
     strict = True  # OpenAI strict mode for tools and JSON schema
+    null_content_ok = True  # assistant turns that only call tools may carry content: null
     _client: openai.AsyncOpenAI
     model: str
 
@@ -42,14 +43,15 @@ class OpenAICompatProvider:
         except openai.APIConnectionError as e:
             raise UpstreamError(f"{self.label} unreachable", code="llm_unreachable") from e
 
-    @staticmethod
-    def _to_messages(system: str, messages: list[Message]) -> list[dict[str, Any]]:
+    @classmethod
+    def _to_messages(cls, system: str, messages: list[Message]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = [{"role": "system", "content": system}]
         for m in messages:
             if m.role == "user":
                 out.append({"role": "user", "content": m.content})
             elif m.role == "assistant":
-                item: dict[str, Any] = {"role": "assistant", "content": m.content or None}
+                content = m.content or (None if cls.null_content_ok else "")
+                item: dict[str, Any] = {"role": "assistant", "content": content}
                 if m.tool_calls:
                     item["tool_calls"] = [
                         {

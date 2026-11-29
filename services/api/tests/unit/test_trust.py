@@ -158,3 +158,98 @@ def test_email_intent_ignores_the_word_draft_in_document_text() -> None:
 
     assert not _EMAIL.search("How can I fix this? Send me your CV and a draft of your personal statement")
     assert _EMAIL.search("Draft an email asking Dr. Chen for a reference letter")
+
+
+def test_citation_variants_from_open_models_are_normalized() -> None:
+    from papertrail.agent.critic import normalize_citations
+
+    assert (
+        normalize_citations("Fee is $5【S1】 and【analysis】 due [ S2 ] [S3, S4]")
+        == "Fee is $5[S1] and due [S2] [S3][S4]"
+    )
+
+
+def test_rule_backstop_adds_only_what_the_model_missed() -> None:
+    from papertrail.extraction.schemas import ExtractedItem, Extraction
+    from papertrail.extraction.service import _with_rule_backstop
+
+    def item(quote: str, kind: str = "task") -> ExtractedItem:
+        return ExtractedItem(
+            title=quote[:20],
+            kind=kind,
+            quote=quote,
+            due_text=None,
+            duration_days=0,
+            amount=None,
+            currency=None,
+            depends_on=[1],
+            confidence=0.9,
+        )
+
+    model = Extraction(items=[item("Pay tuition by Jan 5.", "payment")], entities=[], summary="s")
+    rule = Extraction(
+        items=[item("pay  tuition by jan 5."), item("I need at least three weeks.")], entities=[], summary=""
+    )
+    out = _with_rule_backstop(model, rule)
+    assert [i.quote for i in out.items] == ["Pay tuition by Jan 5.", "I need at least three weeks."]
+    assert out.items[0].kind == "payment" and out.items[1].depends_on == []  # self-reference dropped
+
+
+def test_rule_backstop_keeps_internal_order_and_merges_entities() -> None:
+    from papertrail.extraction.schemas import ExtractedEntity, ExtractedItem, Extraction
+    from papertrail.extraction.service import _with_rule_backstop
+
+    def item(quote: str, deps: list[int]) -> ExtractedItem:
+        return ExtractedItem(
+            title="t",
+            kind="task",
+            quote=quote,
+            due_text=None,
+            duration_days=0,
+            amount=None,
+            currency=None,
+            depends_on=deps,
+            confidence=0.9,
+        )
+
+    model = Extraction(
+        items=[item("A.", [])], entities=[ExtractedEntity(name="Global Leaders", kind="program")], summary="s"
+    )
+    rule = Extraction(
+        items=[item("Send CV.", []), item("Letter needs three weeks.", [0])],
+        entities=[
+            ExtractedEntity(name="global leaders", kind="program"),
+            ExtractedEntity(name="Global Leaders Scholarship", kind="program"),
+        ],
+        summary="",
+    )
+    out = _with_rule_backstop(model, rule)
+    assert [i.depends_on for i in out.items] == [[], [], [1]]
+    assert [e.name for e in out.entities] == ["Global Leaders", "Global Leaders Scholarship"]
+
+
+def test_rule_backstop_links_added_items_to_the_models_matching_item() -> None:
+    from papertrail.extraction.schemas import ExtractedItem, Extraction
+    from papertrail.extraction.service import _with_rule_backstop
+
+    def item(quote: str, deps: list[int]) -> ExtractedItem:
+        return ExtractedItem(
+            title="t",
+            kind="task",
+            quote=quote,
+            due_text=None,
+            duration_days=0,
+            amount=None,
+            currency=None,
+            depends_on=deps,
+            confidence=0.9,
+        )
+
+    model = Extraction(
+        items=[item("Other.", []), item("Please send me your CV.", [])], entities=[], summary="s"
+    )
+    rule = Extraction(
+        items=[item("please send me your CV.", []), item("I need three weeks.", [0])], entities=[], summary=""
+    )
+    out = _with_rule_backstop(model, rule)
+    assert [i.quote for i in out.items][-1] == "I need three weeks." and out.items[-1].depends_on == [1]

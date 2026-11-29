@@ -143,3 +143,14 @@ def test_gateway_uses_cloudflare_for_chat_and_local_vectors() -> None:
 def test_prod_requires_cloudflare_credentials() -> None:
     with pytest.raises(ValidationError):
         Settings(env="prod", secret_key="x" * 40, cookie_secure=True, llm_provider="cloudflare")
+
+
+def test_tool_only_assistant_turns_send_empty_string_content() -> None:
+    from papertrail.llm.types import ToolCall
+
+    msgs = [
+        Message("user", "q"),
+        Message("assistant", "", [ToolCall("c1", "f", {})]),
+        Message("tool", "r", tool_call_id="c1"),
+    ]
+    assert CloudflareProvider._to_messages("s", msgs)[2]["content"] == ""

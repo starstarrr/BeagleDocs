@@ -21,6 +21,7 @@ class CloudflareProvider(OpenAICompatProvider):
     name = "cloudflare"
     label = "Cloudflare Workers AI"
     strict = False  # the strict flag is OpenAI-specific; schemas are still sent and every result is validated
+    null_content_ok = False  # Workers AI rejects content: null ("Type mismatch ... 'string' not in 'null'")
 
     def __init__(self, settings: Settings, *, http_client: Any = None) -> None:
         self._client = openai.AsyncOpenAI(

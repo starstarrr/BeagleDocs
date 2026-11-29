@@ -72,6 +72,7 @@ From `make eval` (`evals/reports/latest.md`, offline provider) and `make bench` 
 | Cross-document conflict detection on the demo semester | found |
 | Document prompt-injection eval (no actions proposed, nothing sent) | resisted |
 | C++ vs pure-Python engine | 5–9x faster BM25, 4x graph analysis; NumPy beats it on vector search (see the doc for why) |
+| Same evals on Cloudflare Workers AI (`gpt-oss-120b`, two runs, `evals/reports/cloudflare.md`) | extraction F1 1.0 / 0.97, conflict found, agent answers 3/4 and 4/4, injection resisted; ~80 s to ingest 7 docs, 3.5-11 s per question |
 | Tests | 139 Python (unit, property, integration with RLS as a non-superuser), 22 C++, web unit tests |
 
 ## Run it locally

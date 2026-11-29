@@ -33,6 +33,19 @@ class Verdict:
         return "; ".join(notes)
 
 
+_CITE_VARIANT = re.compile(r"[\[【]\s*(S\d+(?:\s*[,，]\s*S\d+)*)\s*[\]】]")
+_STRAY_LENTICULAR = re.compile(r"【[^】]{0,40}】")
+
+
+def normalize_citations(text: str) -> str:
+    """Open models cite as 【S1】, [ S1 ] or [S1, S2]; rewrite to [S1][S2] and drop other 【...】 markers."""
+
+    def fix(m: re.Match[str]) -> str:
+        return "".join(f"[{label}]" for label in re.findall(r"S\d+", m.group(1)))
+
+    return _STRAY_LENTICULAR.sub("", _CITE_VARIANT.sub(fix, text))
+
+
 def _norm_money(s: str) -> str:
     return re.sub(r"[\s,$]", "", s)
 
