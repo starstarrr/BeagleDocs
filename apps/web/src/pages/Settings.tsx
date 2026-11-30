@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Download, Languages, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { setCompanionEnabled, useCompanionEnabled } from "../companion/prefs";
+import { BeagleAvatar } from "../components/BeagleAvatar";
 import { CalendarFeed, ConnectedEmail } from "../components/Integrations";
 import { PageHeader } from "../components/ui";
 import { api, del, patch, post } from "../lib/api";
@@ -44,6 +46,7 @@ export function Settings() {
     <div className="max-w-3xl space-y-8">
       <PageHeader title={t("Settings")} subtitle={ws ? t("{name} · {pack} workspace · you are {role}", { name: ws.name, pack: t(PACK_LABEL[ws.pack] ?? ws.pack), role: t(ROLE_LABEL[ws.role] ?? ws.role) }) : undefined} />
       <Language />
+      <CompanionSetting />
       {ws && <ConnectedEmail ws={ws} />}
       {ws && <CalendarFeed ws={ws} />}
       <Reminders />
@@ -51,6 +54,21 @@ export function Settings() {
       <NewWorkspace />
       <Account ws={ws} canDeleteWorkspace={(workspaces?.length ?? 0) > 1} />
     </div>
+  );
+}
+
+function CompanionSetting() {
+  const on = useCompanionEnabled();
+  return (
+    <section className="card space-y-3 p-5" aria-label={t("Beagle companion")}>
+      <h2 className="flex items-center gap-2.5 text-[22px] font-medium tracking-tight"><BeagleAvatar size={24} /> {t("Beagle companion")}</h2>
+      <p className="text-base text-ink-soft">{t("A small beagle in the corner that shows what the agent is doing. Click it to open the agent, drag it to the other corner, or double-click to pet it.")}</p>
+      <label className="flex min-h-11 items-center gap-2 text-base">
+        <input type="checkbox" role="switch" className="h-5 w-5 accent-[var(--accent)]" checked={on}
+          onChange={(e) => setCompanionEnabled(e.target.checked)} />
+        {t("Show the beagle companion")}
+      </label>
+    </section>
   );
 }
 

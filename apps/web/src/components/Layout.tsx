@@ -1,12 +1,30 @@
 import clsx from "clsx";
 import { Bot, FileText, GanttChartSquare, LayoutDashboard, LogOut, Moon, Network, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useCompanionEnabled } from "../companion/prefs";
 import { useAuth } from "../lib/auth";
-import { useApprovals, useDocuments, useMeta, useWorkspaceId, useWorkspaces } from "../lib/hooks";
+import { useApprovals, useDocuments, useMeta, usePlan, useWorkspaceId, useWorkspaces } from "../lib/hooks";
 import { LanguageToggle, t } from "../lib/i18n";
 import { applyTheme, initialTheme, type Theme } from "../lib/theme";
 import { AgentPanel } from "./AgentPanel";
+import { BeagleAvatar } from "./BeagleAvatar";
+
+// Loaded after the first paint so it never delays the Today page (spec beagle-companion, Req 4.5).
+const Companion = lazy(() => import("./Companion"));
+
+const WIDE = "(min-width: 1280px)";
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      const mq = window.matchMedia?.(WIDE);
+      mq?.addEventListener("change", fn);
+      return () => mq?.removeEventListener("change", fn);
+    },
+    () => window.matchMedia?.(WIDE).matches ?? true,
+    () => true,
+  );
+}
 
 const NAV = [
   { to: "today", label: "Today", icon: LayoutDashboard },
@@ -47,6 +65,9 @@ export function Layout() {
   const { data: meta } = useMeta();
   const { data: approvals } = useApprovals(wsId);
   useDocuments(wsId); // keeps plan, graph and digest fresh while documents are processed
+  const { data: plan } = usePlan(wsId);
+  const companionOn = useCompanionEnabled();
+  const wide = useWide();
   const navigate = useNavigate();
   const [agentOpen, setAgentOpen] = useState(() => window.innerWidth >= 1280);
   const ws = workspaces?.find((w) => w.id === wsId);
@@ -133,11 +154,18 @@ export function Layout() {
       {agentOpen && (
         <aside className="fixed inset-0 z-20 flex flex-col border-l border-line bg-elev xl:sticky xl:top-0 xl:h-screen xl:w-[440px] xl:shrink-0" aria-label={t("Agent")}>
           <div className="flex h-16 items-center justify-between border-b border-line px-5">
-            <div className="flex items-center gap-2 text-[17px] font-medium"><Bot size={18} className="text-accent" aria-hidden /> {t("Agent")}</div>
+            <div className="flex items-center gap-2.5 text-[17px] font-medium"><BeagleAvatar size={28} /> {t("Agent")}</div>
             <button className="btn btn-ghost px-2" onClick={() => setAgentOpen(false)} aria-label={t("Close agent")}><X size={18} aria-hidden /></button>
           </div>
           <AgentPanel starterQuestions={ws?.starter_questions ?? []} />
         </aside>
+      )}
+
+      {/* Req 3.8: never over the agent input; beside the panel on wide screens. */}
+      {companionOn && (!agentOpen || wide) && (
+        <Suspense fallback={null}>
+          <Companion conflicts={plan?.conflicts ?? []} onToggle={() => setAgentOpen((o) => !o)} besidePanel={agentOpen && wide} />
+        </Suspense>
       )}
     </div>
   );

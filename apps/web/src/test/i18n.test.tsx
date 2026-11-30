@@ -12,6 +12,10 @@ const DYNAMIC = [
   "Document", "Obligation", "Entity",
   "Searching documents", "Planning with the dependency graph", "Listing obligations", "Checking for conflicts",
   "If that email has an account, a reset link is on its way.",
+  // Companion (manifest.ts STATE_LABEL and PET_LINES, and traceStatus texts)
+  "resting", "looking at you", "listening", "working", "found an answer", "found a problem", "asleep",
+  "Woof! Good human.", "I'll keep sniffing your papers.", "Ears ready. Ask me anything.", "No deadline gets past this nose.",
+  "{step}…", "Answered directly", "Worked through {n} step(s) · {s}s",
 ];
 
 function literalKeys(): string[] {
