@@ -539,3 +539,149 @@ mark.evidence.active {
     opacity: 1;
   }
 }
+
+/* Beagle companion (spec: .kiro/specs/beagle-companion). Motions move the art only, never layout. The global
+   reduced-motion rule above stops every animation and transition, so poses still swap but nothing moves. */
+@layer components {
+  .companion {
+    --lean: 1;
+    position: fixed;
+    bottom: 0;
+    z-index: 15;
+    width: 96px;
+    height: 96px;
+    touch-action: none;
+    transition: right 0.2s ease-out;
+  }
+  .companion-right { --lean: -1; }
+  @media (max-width: 767px) {
+    .companion { width: 64px; height: 64px; }
+  }
+  .companion-button {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    border-radius: 18px 18px 0 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .is-dragging .companion-button { cursor: grabbing; }
+  .companion-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .companion-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 30% 100%;
+    transition: transform 0.25s ease-out;
+  }
+  .companion-right .companion-art { transform-origin: 70% 100%; }
+  .companion-art img,
+  .companion-frames {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.14));
+  }
+  .companion-art.is-mirrored img,
+  .companion-art.is-mirrored .companion-frames { transform: scaleX(-1); }
+
+  .companion-motion-breathe { animation: companion-breathe 3.2s ease-in-out infinite; }
+  .companion-motion-tilt { transform: rotate(calc(var(--lean) * 4deg)); }
+  .companion-motion-listen { transform: translateY(-3px) rotate(calc(var(--lean) * 2deg)); }
+  .companion-motion-sniff { animation: companion-sniff 0.6s ease-in-out infinite; }
+  .companion-motion-hop { animation: companion-hop 0.42s ease-out 1; }
+  .companion-motion-wiggle { animation: companion-wiggle 0.5s ease-in-out 3; }
+  .companion-motion-doze { animation: companion-doze 5s ease-in-out infinite; filter: saturate(0.85); }
+
+  .companion-glyph {
+    position: absolute;
+    top: 2px;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+    font: 600 13px/1 var(--font-text, system-ui);
+  }
+  .glyph-alert {
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+  .glyph-alert::before { content: "!"; }
+  .glyph-sparkle { color: var(--ok); font-size: 16px; animation: companion-pop 0.5s ease-out 1; }
+  .glyph-sparkle::before { content: "✦"; }
+  .glyph-zzz { color: var(--ink-faint); font-size: 12px; letter-spacing: 1px; animation: companion-float 2.4s ease-in-out infinite; }
+  .glyph-zzz::before { content: "z z"; }
+  .glyph-puffs::before,
+  .glyph-puffs::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--ink-faint);
+    opacity: 0.5;
+    animation: companion-puff 1.2s ease-out infinite;
+  }
+  .glyph-puffs::after { width: 5px; height: 5px; animation-delay: 0.6s; }
+
+  .companion-bubble {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    width: 248px;
+    max-width: calc(100vw - 24px);
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-elev);
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.14);
+    animation: companion-pop 0.2s ease-out 1;
+  }
+
+  .beagle-sniff { animation: companion-sniff 0.6s ease-in-out infinite; }
+  .trace-toggle {
+    display: inline-flex;
+    min-height: 28px;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+    padding: 0 4px;
+    margin-left: -4px;
+    text-align: left;
+  }
+  .trace-toggle:hover { color: var(--ink-soft); }
+}
+
+@keyframes companion-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+@keyframes companion-sniff {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(calc(var(--lean, 1) * 3px)); }
+  75% { transform: translateX(calc(var(--lean, 1) * 1.5px)); }
+}
+@keyframes companion-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } }
+@keyframes companion-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(3deg); }
+  75% { transform: rotate(-3deg); }
+}
+@keyframes companion-doze {
+  0%, 100% { transform: rotate(calc(var(--lean) * -2deg)) scaleY(1); }
+  50% { transform: rotate(calc(var(--lean) * -2deg)) scaleY(1.03); }
+}
+@keyframes companion-puff { 0% { transform: translate(0, 6px) scale(0.6); opacity: 0.6; } 100% { transform: translate(6px, -6px) scale(1.2); opacity: 0; } }
+@keyframes companion-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes companion-pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes companion-frames { from { background-position: 0 0; } to { background-position: 100% 0; } }

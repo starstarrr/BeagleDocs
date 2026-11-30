@@ -1,12 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, ChevronDown, Download, Mail, Search, Send, ShieldCheck, ShieldAlert, Wrench, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, ChevronDown, Download, Mail, Search, Send, ShieldCheck, ShieldAlert, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { agentBus } from "../companion/agentBus";
+import { traceStatus } from "../companion/state";
 import { post, streamAgent } from "../lib/api";
 import { useApprovals, useWorkspaceId } from "../lib/hooks";
 import { t } from "../lib/i18n";
 import type { AgentEvent, Approval, Citation } from "../lib/types";
+import { BeagleAvatar, type Mood } from "./BeagleAvatar";
 import { Markdown } from "./Markdown";
 
 interface Turn {
@@ -34,6 +37,17 @@ const TOOL_LABEL: Record<string, string> = {
   propose_status_change: "Preparing a status change",
 };
 
+const toolLabel = (tool: string) => TOOL_LABEL[tool] ?? tool;
+
+function moodOf(turn: Turn): Mood {
+  if (turn.error) return "alert";
+  if (!turn.done && !turn.answer) return "sniffing";
+  if (turn.verify && !turn.verify.ok) return "unsure";
+  if (turn.degraded) return "unsure";
+  if (turn.verify?.ok) return "happy";
+  return "neutral";
+}
+
 export function AgentPanel({ starterQuestions }: { starterQuestions: string[] }) {
   const wsId = useWorkspaceId();
   const qc = useQueryClient();
@@ -51,8 +65,14 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
     const idx = turns.length;
     setTurns((ts) => [...ts, { question, steps: [], citations: [] }]);
     const update = (fn: (t: Turn) => Turn) => setTurns((ts) => ts.map((t, i) => (i === idx ? fn(t) : t)));
+    // What the companion hears about this turn (spec beagle-companion, design "Data flow").
+    const outcome = { answered: false, verified: true, degraded: false, failed: false };
+    agentBus.set({ working: true, typing: false, lastOutcome: null });
     try {
       await streamAgent(`/workspaces/${wsId}/agent/ask`, { question, history }, (e: AgentEvent) => {
+        if (e.type === "verify") outcome.verified = e.ok;
+        else if (e.type === "answer") { outcome.answered = true; outcome.degraded = !!e.degraded; }
+        else if (e.type === "error") outcome.failed = true;
         if (e.type === "tool_call") update((t) => ({ ...t, steps: [...t.steps, { tool: e.tool, effect: e.effect }] }));
         else if (e.type === "tool_result")
           update((t) => {
@@ -69,8 +89,14 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
         bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
       });
     } catch (err) {
+      outcome.failed = true;
       update((x) => ({ ...x, error: err instanceof Error ? err.message : t("Request failed"), done: true }));
     } finally {
+      agentBus.set({
+        working: false,
+        lastOutcome: outcome.failed ? "error" : !outcome.answered ? null : outcome.verified && !outcome.degraded ? "verified" : "unsure",
+        outcomeAt: Date.now(),
+      });
       setBusy(false);
       qc.invalidateQueries({ queryKey: ["facts", wsId] });
     }
@@ -114,26 +140,39 @@ export function AgentPanel({ starterQuestions }: { starterQuestions: string[] })
       <form onSubmit={onSubmit} className="flex gap-2 border-t border-line p-3">
         <label htmlFor="ask" className="sr-only">{t("Ask BeagleDocs")}</label>
         <input id="ask" className="input" placeholder={t("Ask about your deadlines…")} value={input} maxLength={2000}
-          onChange={(e) => setInput(e.target.value)} disabled={busy} />
+          onChange={(e) => { setInput(e.target.value); agentBus.set({ typing: e.target.value.trim().length > 0 }); }}
+          onBlur={() => agentBus.set({ typing: false })}
+          onFocus={(e) => agentBus.set({ typing: e.target.value.trim().length > 0 })}
+          disabled={busy} />
         <button className="btn btn-primary" disabled={busy || !input.trim()} aria-label={t("Send")}><Send size={16} /></button>
       </form>
     </div>
   );
 }
 
-function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
-  const [showTrace, setShowTrace] = useState(true);
+export function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
+  // Req 1: collapsed by default; the user's choice is per turn and survives new events.
+  const [showTrace, setShowTrace] = useState(false);
+  const stepsId = useId();
+  const status = traceStatus(turn, (tool) => t(toolLabel(tool)));
+  const mood = moodOf(turn);
   return (
     <div className="space-y-2">
-      <div className="ml-8 rounded-xl bg-accent-soft px-3 py-2 text-sm">{turn.question}</div>
-      <div className="rounded-xl border border-line bg-sunk/40 p-2 text-xs">
-        <button className="flex w-full items-center gap-1 text-ink-faint" onClick={() => setShowTrace((s) => !s)}>
-          <Wrench size={12} /> {t("{n} step(s)", { n: turn.steps.length })}{turn.ms ? ` · ${(turn.ms / 1000).toFixed(1)}s` : ""}
-          <ChevronDown size={12} className={clsx("ml-auto transition", showTrace && "rotate-180")} />
-        </button>
-        {showTrace && (
-          <ol className="mt-1 space-y-1">
-            {turn.steps.map((s, i) => (
+      <div className="ml-10 rounded-xl bg-accent-soft px-3 py-2 text-sm">{turn.question}</div>
+      <div className="flex items-start gap-2">
+        <BeagleAvatar mood={mood} className="mt-0.5" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="text-xs">
+            <button type="button" className={clsx("trace-toggle", status.tone === "warn" ? "text-warn" : "text-ink-faint")}
+              onClick={() => setShowTrace((s) => !s)} aria-expanded={showTrace} aria-controls={stepsId}>
+              <span className={clsx(status.tone === "working" && "animate-pulse")}>
+                {t(status.text, status.vars)}
+              </span>
+              <ChevronDown size={12} aria-hidden className={clsx("shrink-0 transition", showTrace && "rotate-180")} />
+            </button>
+            <ol id={stepsId} hidden={!showTrace} className="mt-1 space-y-1 rounded-xl border border-line bg-sunk/40 p-2">
+              {turn.steps.length === 0 && turn.done && <li className="text-ink-faint">{t("No tools were needed.")}</li>}
+              {turn.steps.map((s, i) => (
               <li key={i} className="flex items-start gap-2">
                 <Search size={12} className={clsx("mt-0.5 shrink-0", s.summary ? "text-ok" : "animate-pulse text-accent")} />
                 <span>
@@ -142,11 +181,10 @@ function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
                   {s.summary && <span className="text-ink-faint"> — {s.summary}{s.ms !== undefined ? ` (${s.ms} ms)` : ""}</span>}
                 </span>
               </li>
-            ))}
-            {!turn.done && <li className="animate-pulse text-ink-faint">{t("Thinking…")}</li>}
-          </ol>
-        )}
-      </div>
+              ))}
+              {!turn.done && <li className="animate-pulse text-ink-faint">{t("Thinking…")}</li>}
+            </ol>
+          </div>
       {turn.answer && (
         <div className="card p-3 text-sm leading-relaxed">
           <Markdown text={turn.answer} />
@@ -168,7 +206,9 @@ function TurnView({ turn, wsId }: { turn: Turn; wsId: string }) {
           </div>
         </div>
       )}
-      {turn.error && <div className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{turn.error}</div>}
+      {turn.error && <div className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{turn.error}</div>}
+        </div>
+      </div>
     </div>
   );
 }
