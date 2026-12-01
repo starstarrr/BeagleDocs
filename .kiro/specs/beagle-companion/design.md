@@ -102,19 +102,20 @@ rotates. `showTrace` defaults to `false` per `TurnView`, so it never resets on n
 
 ## Assets (option B)
 
-- v1 ships one cut-out pose from the existing mark (`docs/brand/mark-1536.png`, solid background keyed out to
-  alpha, 192 px WebP, 8 KB). Every state reuses it with its own motion and glyph. (`brand/sniffing.webp` was not
-  used: it has a background and a paper fragment that would float once keyed out.)
-- Dedicated poses (listening ears up, happy, alert, sleeping, hover head turn) are generated with the same image
-  pipeline as the mark, cut out to alpha, exported at 192 × 192 WebP into `public/companion/`, and wired by editing
-  `manifest.ts` only. Budget: ≤ 40 KB each, ≤ 400 KB total.
+- Shipped: six poses (`beagle-{idle,hover,listening,found,alert,sleeping}.webp`). Idle is the brand mark keyed
+  out; the other five are image edits of the mark (same dog, same canvas, only the expression or head pose
+  changed). All share one crop, 192 px, 39 KB together. `sniffing` reuses idle with its motion and puffs glyph.
+  The hover pose turns its own head, so its CSS motion is `breathe`; the `tilt` motion was removed.
+- Pipeline: Oil Motion `image_job.py --image docs/brand/mark-1536.png` (prompts in
+  `brand-candidates/companion/`) → `cut_poses.py` (key out the slate-teal ground, shared crop, WebP) → edit
+  `manifest.ts`. Budget: ≤ 40 KB each, ≤ 400 KB total.
 
 ## Motions (CSS keyframes)
 
 | Name | Used by | Motion |
 | --- | --- | --- |
 | `breathe` | idle | scaleY 1 → 1.025, 3.2 s |
-| `tilt` | hover, listening | rotate −4° toward the pointer side (listening: up 2 px, ears glyph none) |
+| `listen` | listening | up 3 px, rotate 2° toward the screen centre |
 | `sniff` | sniffing | quick 3 px forward-back nudges, 0.6 s |
 | `hop` | found, pet | translateY −10 px, once, 420 ms, ease-out |
 | `wiggle` | alert | rotate ±3°, 0.5 s × 3, then still |

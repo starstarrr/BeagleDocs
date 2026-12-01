@@ -593,7 +593,6 @@ mark.evidence.active {
   .companion-art.is-mirrored .companion-frames { transform: scaleX(-1); }
 
   .companion-motion-breathe { animation: companion-breathe 3.2s ease-in-out infinite; }
-  .companion-motion-tilt { transform: rotate(calc(var(--lean) * 4deg)); }
   .companion-motion-listen { transform: translateY(-3px) rotate(calc(var(--lean) * 2deg)); }
   .companion-motion-sniff { animation: companion-sniff 0.6s ease-in-out infinite; }
   .companion-motion-hop { animation: companion-hop 0.42s ease-out 1; }
