@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { MessageCircleQuestion, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { agentBus, useAgentActivity } from "../companion/agentBus";
-import { PET_LINES, POSES, STATE_LABEL, type Pose } from "../companion/manifest";
+import { PET_LINES, POSE_SOURCES, POSES, STATE_LABEL, type Pose } from "../companion/manifest";
 import { storeCorner, storedCorner } from "../companion/prefs";
 import { FOUND_MS, isDrag, nearestCorner, PetDetector, resolveState, type Corner } from "../companion/state";
 import { t } from "../lib/i18n";
@@ -29,6 +29,11 @@ export default function Companion({ conflicts, onToggle, besidePanel }: {
   const clickTimer = useRef<number | undefined>(undefined);
   const pets = useRef(new PetDetector());
   const button = useRef<HTMLButtonElement>(null);
+
+  // Warm the cache for every pose (≈40 KB total) so state changes swap instantly.
+  useEffect(() => {
+    POSE_SOURCES.forEach((src) => { const img = new Image(); img.decoding = "async"; img.src = src; });
+  }, []);
 
   // Activity anywhere on the page keeps the beagle awake (Req 3.2 "sleeping").
   useEffect(() => {

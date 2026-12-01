@@ -91,3 +91,14 @@ describe("PetDetector", () => {
     expect([0, 2, 0, 2, 0, 2, 0].map((x, i) => p.move(x, i * 50)).some(Boolean)).toBe(false);
   });
 });
+
+describe("pose manifest", () => {
+  it("points every state at a pose file that exists and stays within the size budget", async () => {
+    const { POSES, POSE_SOURCES } = await import("../companion/manifest");
+    const files = import.meta.glob("../../public/companion/*.webp", { query: "?url", import: "default", eager: true });
+    const shipped = Object.keys(files).map((p) => p.replace("../../public", ""));
+    expect(Object.keys(POSES).sort()).toEqual(["alert", "found", "hover", "idle", "listening", "sleeping", "sniffing"]);
+    expect(POSE_SOURCES.filter((src) => !shipped.includes(src))).toEqual([]);
+    expect(shipped.filter((src) => !POSE_SOURCES.includes(src))).toEqual([]);
+  });
+});

@@ -8,22 +8,27 @@ export interface Pose {
   frames?: number;
   fps?: number;
   /** CSS motion class suffix: `.companion-motion-<motion>` in index.css. */
-  motion: "breathe" | "tilt" | "listen" | "sniff" | "hop" | "wiggle" | "doze";
+  motion: "breathe" | "listen" | "sniff" | "hop" | "wiggle" | "doze";
   /** Decorative mark drawn near the head. */
   glyph?: "puffs" | "sparkle" | "alert" | "zzz";
 }
 
-const BEAGLE = "/companion/beagle-192.webp";
+// One pose per expression (gpt-image-2 edits of the brand mark, cut out by brand-candidates/companion/cut_poses.py
+// with a shared crop so swapping poses never moves the dog). Sniffing reuses the idle face with its own motion.
+const pose = (name: string) => `/companion/beagle-${name}.webp`;
 
 export const POSES: Record<CompanionState, Pose> = {
-  idle: { src: BEAGLE, motion: "breathe" },
-  hover: { src: BEAGLE, motion: "tilt" },
-  listening: { src: BEAGLE, motion: "listen" },
-  sniffing: { src: BEAGLE, motion: "sniff", glyph: "puffs" },
-  found: { src: BEAGLE, motion: "hop", glyph: "sparkle" },
-  alert: { src: BEAGLE, motion: "wiggle", glyph: "alert" },
-  sleeping: { src: BEAGLE, motion: "doze", glyph: "zzz" },
+  idle: { src: pose("idle"), motion: "breathe" },
+  hover: { src: pose("hover"), motion: "breathe" },
+  listening: { src: pose("listening"), motion: "listen" },
+  sniffing: { src: pose("idle"), motion: "sniff", glyph: "puffs" },
+  found: { src: pose("found"), motion: "hop", glyph: "sparkle" },
+  alert: { src: pose("alert"), motion: "wiggle", glyph: "alert" },
+  sleeping: { src: pose("sleeping"), motion: "doze", glyph: "zzz" },
 };
+
+/** Every distinct pose file, preloaded so the first state change never flashes an empty frame. */
+export const POSE_SOURCES = [...new Set(Object.values(POSES).map((p) => p.src))];
 
 /** Spoken state for the companion's accessible name (Req 3.10); English keys for t(). */
 export const STATE_LABEL: Record<CompanionState, string> = {

@@ -63,6 +63,12 @@ contracts, shared workspaces with owners).
 - **Intentional system:** a written design system (`docs/DESIGN.md`: Geist, putty and teal, light and dark), a
   beagle mascot drawn for the brand, a 404 page, a plain-language privacy page, phone-width layouts. The landing
   page passes the tasteskill design gate (`GATE: PASS`, PR #33).
+- **The agent has a face.** The beagle peeks in from the corner of every page and shows what the agent is doing:
+  it sniffs while the agent works, smiles when an answer is verified, perks up while you type, raises an alert
+  when deadlines can't all be met, and falls asleep when you leave. Click to open the agent, drag it to the other
+  corner, double-click to pet it. Answers come from the beagle avatar, and the agent's steps stay folded behind
+  one line ("Worked through 3 steps · 2.4 s") until you open them. It respects reduced motion and can be turned
+  off in Settings.
 - **Bilingual by design:** the whole interface switches; document quotes stay in the original with a "显示中文"
   toggle, because the source sentence is the evidence.
 
@@ -126,6 +132,15 @@ the work below is what Kiro did. Keep this sentence true.`
   read as a strong deadline cue because the inner "before" matched.
 - **Daily digest (Kiro CLI, one run).** The module, the route and 27 tests, including properties for "each item in
   at most one section" and "no unescaped `<` from user text".
+- **Beagle companion (Kiro IDE, spec view, start to finish).** `specs/beagle-companion`: five requirements
+  (collapsed agent trace, beagle avatar, an interactive desk-pet beagle, assets and motion, bilingual copy) →
+  design (data flow diagram, state priority, motions) → 11 tasks, all done in one Kiro IDE session. Result: 16
+  unit tests for the state logic and pose manifest plus 8 UI tests (a drag is never a click, petting never opens the panel, the
+  trace starts collapsed). The spec changed twice from what the browser showed, and the edits are recorded in
+  `tasks.md`: a standing conflict kept the beagle in "alert" and hid every other state, so the priority was
+  rewritten; and the first conflict bubble held a 250-character sentence, so Req 5.2 ("at most 80 characters")
+  now drives a short line. Six poses were made as image edits of the brand mark and cut out by a script in the
+  repo, so every state is the same dog.
 - **Compared to vibe coding.** Specs won on self-contained modules: the human review was about edge cases, not
   structure. Cross-cutting UI work went faster interactively; we then wrote a spec after the fact (`agent-core`)
   so hooks and tests could hold it in place.
@@ -245,10 +260,10 @@ prometheus, terraform, github-actions, cloudflare-workers-ai, gmail-api, mcp, ki
 | Time | Show | Criterion it serves |
 | --- | --- | --- |
 | 0:00–0:20 | The problem in one sentence over two real-looking documents: "Each deadline looks fine. Together, you're already late." | Impact, Presentation |
-| 0:20–1:20 | Live site: Try the live demo → Today shows the conflict card "10 days short" → click evidence, the sentence highlights → Timeline and graph | Design, Innovation |
-| 1:20–1:55 | Agent: "What do I need to do in the next two weeks?" → cited plan → "draft the email" → approval card | Impact, Design |
+| 0:20–1:20 | Live site: Try the live demo → the beagle peeks in with an alert and "I found deadlines that can't all be met" → Today shows the conflict card "10 days short" → click evidence, the sentence highlights → Timeline and graph | Design, Innovation |
+| 1:20–1:55 | Click the beagle → agent: "What do I need to do in the next two weeks?" → the beagle sniffs, one folded status line, then a cited plan and a happy beagle → "draft the email" → approval card | Impact, Design |
 | 1:55–2:15 | Connect Gmail, documents arrive; calendar subscription; switch to 中文 | Impact |
-| 2:15–2:50 | Kiro: spec view → a hook firing → Kiro calling `conflicts` over MCP and getting the same answer | Technological Implementation |
+| 2:15–2:50 | Kiro: the `beagle-companion` spec view (Requirements → Design → Task list, all ticked) → a hook firing → Kiro calling `conflicts` over MCP and getting the same answer | Technological Implementation |
 | 2:50–3:00 | Tagline and the URL | Presentation |
 
 Follow `docs/DEMO_SCRIPT.md` for clicks; record after 00:00 UTC so the model allowance is fresh. No copyrighted
