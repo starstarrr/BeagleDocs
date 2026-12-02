@@ -65,16 +65,16 @@ automatically; **Open** = not done.
    notice naming the model and OCR providers are done: Settings and `/privacy`.)
 5. Done: hourly housekeeping deletes expired refresh and reset tokens (rotated ones stay until expiry for reuse
    detection) and finished jobs (`worker.housekeeping`, `test_housekeeping.py`).
-6. **Prisma Postgres bypasses RLS in production.** Its only login is a "restricted superuser": it cannot create
-   a separate non-superuser role, and superusers bypass row-level security even with `FORCE` (checked on
-   2026-11-28 with a deny-all policy on a temporary table). Tenant isolation there rests on the server-side
-   membership checks (tested). RLS is enforced in CI and local tests, which run as a non-superuser role. To get
-   both layers in production, use a Postgres that allows a separate app role (for example Azure Database for
-   PostgreSQL Flexible Server) and point `PAPERTRAIL_DATABASE_URL` at that role.
+6. Done (2026-12-01): **RLS now applies in production.** Production moved from Prisma Postgres, whose only login
+   was a superuser that bypasses row-level security, to Azure Database for PostgreSQL Flexible Server. Its admin
+   login is not a superuser (`rolsuper = false`, checked), so `FORCE ROW LEVEL SECURITY` holds on all 12 tenant
+   tables in addition to the server-side membership checks. The database accepts connections only from Azure
+   (firewall rule "Allow Azure services") and requires TLS. Open: a separate least-privilege app role (the app
+   still connects as the server admin).
 
 ## Incident response (short form)
 
 Contain (pause the Container App revision or Render service, block abusive IPs at Cloudflare) → revoke (rotate
 `PAPERTRAIL_SECRET_KEY` to invalidate all sessions, rotate the database password, disable the GitHub OIDC
-credential) → investigate (audit_events, App Insights by request id) → recover from a verified Prisma Postgres
-backup into a new database → verify with the integration suite → notify affected users.
+credential) → investigate (audit_events, App Insights by request id) → recover from a verified Azure PostgreSQL
+point-in-time backup (7-day retention) into a new server → verify with the integration suite → notify affected users.
