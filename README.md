@@ -55,7 +55,7 @@ flowchart LR
 | Engine | **C++20** `ptcore` with **pybind11**: BM25, cosine top-k, Reciprocal Rank Fusion, MMR, SimHash, iterative Tarjan SCC, critical-path method. GoogleTest under ASan/UBSan; a pure-Python reference with **Hypothesis** parity tests |
 | Backend | **Python 3.12, FastAPI**, Pydantic v2, SQLAlchemy 2 (async), Alembic, Postgres job queue, OCR via **Azure AI Document Intelligence** |
 | AI | Provider-neutral gateway (**Azure OpenAI**, **Claude**, offline), strict JSON-schema outputs, tool-calling agent with critic, hybrid RAG, evidence contract, eval harness |
-| Data | **PostgreSQL + pgvector** (Prisma Postgres), **row-level security** per workspace |
+| Data | **PostgreSQL + pgvector** (Azure Database for PostgreSQL), **row-level security** per workspace |
 | Frontend | **React 19, TypeScript (strict), Vite, Tailwind v4**, TanStack Query, d3-force; design system in [DESIGN.md](docs/DESIGN.md) (Geist, putty and teal, light and dark) |
 | Observability | Prometheus metrics, OpenTelemetry traces → Application Insights, JSON logs with request ids |
 | Cloud | **Azure Container Apps** (KEDA, scale to zero), Key Vault, Blob Storage, Application Insights (OpenTelemetry), **Terraform**; Render fallback |
@@ -106,7 +106,8 @@ Connect Kiro or Claude Desktop through MCP: `uv run --directory services/api pap
   Azure OpenAI with keyless access, App Insights and a GitHub OIDC deploy identity. `deploy-azure.yml` rolls out a
   released image after a reviewer approves the `production` environment.
 - **Render:** `render.yaml` blueprint (one service, embedded worker).
-- Database: any Postgres 16 with pgvector (Prisma Postgres, Azure Database for PostgreSQL).
+- Database: any Postgres 16 with pgvector. Production runs on Azure Database for PostgreSQL Flexible Server (B1ms,
+  Canada Central, next to the Container Apps); allow the extension with `azure.extensions=VECTOR`.
 
 ## Repository map
 

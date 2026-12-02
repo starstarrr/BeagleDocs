@@ -91,7 +91,7 @@ contracts, shared workspaces with owners).
 | Engine | C++20 `ptcore` + pybind11; GoogleTest under ASan/UBSan; Python reference with Hypothesis parity tests |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2 async, Alembic, Postgres job queue + worker; OCR with Azure AI Document Intelligence |
 | AI | Provider-neutral gateway (Cloudflare Workers AI `gpt-oss-120b` live; Claude, Azure OpenAI, offline), daily budget, circuit breaker, Pydantic-validated JSON output, critic |
-| Data | PostgreSQL + pgvector (Prisma Postgres), row-level security per workspace |
+| Data | PostgreSQL + pgvector (Azure Database for PostgreSQL), row-level security per workspace |
 | Frontend | React 19, TypeScript strict, Vite, Tailwind, TanStack Query, d3-force |
 | Cloud | Azure Container Apps (API + worker), Blob Storage, Key Vault, Application Insights, Terraform |
 | CI | lint, mypy strict, tests, sanitizers, clang-tidy, CodeQL, gitleaks, Trivy, SBOM |
@@ -249,7 +249,7 @@ can connect Gmail (today only test users can).
 ## Built with
 
 c++20, pybind11, cmake, googletest, python, fastapi, pydantic, sqlalchemy, alembic, hypothesis, postgresql,
-pgvector, prisma, react, typescript, vite, tailwindcss, tanstack-query, d3, azure-container-apps,
+pgvector, azure-database-for-postgresql, react, typescript, vite, tailwindcss, tanstack-query, d3, azure-container-apps,
 azure-ai-document-intelligence, azure-blob-storage, azure-key-vault, application-insights, opentelemetry,
 prometheus, terraform, github-actions, cloudflare-workers-ai, gmail-api, mcp, kiro
 

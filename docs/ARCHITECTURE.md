@@ -36,7 +36,7 @@ the user approving anything that leaves the system.
             ┌──────────────┐  ┌─────────────────┐  ┌─────────────────────────┐
             │ Worker       │  │ PostgreSQL       │  │ Azure OpenAI │ Anthropic│
             │ (same image) │──▶ + pgvector + RLS │  │ │ offline deterministic │
-            │ parse→chunk→ │  │ (Prisma Postgres)│  └─────────────────────────┘
+            │ parse→chunk→ │  │ (Azure Postgres) │  └─────────────────────────┘
             │ embed→extract│  └─────────────────┘
             │ →verify→graph│  ┌─────────────────┐   ┌──────────────────────┐
             └──────┬───────┘  │ Blob storage     │   │ App Insights (OTel)  │
@@ -95,7 +95,7 @@ keyed on `current_setting('app.workspace_id')`.
 | --- | --- | --- |
 | Local | `make api` + `make web` | Python 3.12 via uv, Vite dev server proxying /api, embedded Postgres (`pgserver`) |
 | CI | GitHub Actions | Postgres + pgvector service container, offline LLM provider |
-| Primary prod | **Azure Container Apps** + Prisma Postgres + Azure Blob + Key Vault + App Insights + Azure OpenAI | Terraform, OIDC deploy, manual approval gate on the `production` environment |
+| Primary prod | **Azure Container Apps** + Azure Database for PostgreSQL + Azure Blob + Key Vault + App Insights + Azure OpenAI | Terraform, OIDC deploy, manual approval gate on the `production` environment |
 | Fallback prod | **Render** (Docker web service) | `render.yaml`; same image |
 | Frontend | Served by the API container (same origin) | no CORS, first-party cookies; Cloudflare proxies the custom domain (CDN + WAF + edge rate limits) |
 

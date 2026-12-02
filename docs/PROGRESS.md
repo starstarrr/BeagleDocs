@@ -2,6 +2,23 @@
 
 Newest first. One entry per meaningful milestone, so work can be recovered after any interruption.
 
+## 2026-12-01 — Outage fixed: production database moved to Azure PostgreSQL
+
+- Outage: the live site hung on every request. Prisma Postgres refused connections with `spendLimitReached`.
+  Main cause: the always-on worker polls the job queue once a second, and Prisma bills per operation (millions
+  per month). Recordings and a Gmail import on the live site added to it.
+- New database: Azure Database for PostgreSQL Flexible Server `papertrail-db` (PG 16, Standard_B1ms, 32 GB,
+  Canada Central, same region as the Container Apps), `azure.extensions=VECTOR` (pgvector 0.8.7), TLS required,
+  firewall "Allow Azure services" only. Migrations 0001–0005 applied; 21 tables, FORCE RLS on 12. Billed per hour,
+  so queue polling no longer costs per query. The admin login is not a superuser, so RLS now holds in production
+  (SECURITY.md item 6).
+- `database-url` secret updated on both apps; API back to `PAPERTRAIL_EMBEDDED_WORKER=false`, worker min 1 / max 1.
+  Live smoke test (`/api/auth/demo`): 7 documents ready in 5 s, 17 obligations, 2 conflicts (10 days short).
+- Data in Prisma could not be exported (account locked); real accounts must re-register and reconnect Gmail. Demo
+  accounts are created fresh, so judges are unaffected. Owner: delete the Prisma database.
+- Credit: CA$142.58 remaining on Azure for Students; estimated ~CA$26/month (DB ~22, containers ~4).
+- Demo video produced from a local run of the same code (during the outage): `~/dev/beagledocs-demo-video/`.
+
 ## 2026-11-29 — Renamed to BeagleDocs
 
 - Every user-facing name (web app, landing, emails, calendar feed, agent prompt, MCP description, docs, steering)
