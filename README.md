@@ -11,7 +11,7 @@ syllabi, emails), finds every deadline and requirement with the exact sentence i
 documents into one dependency graph, and warns you before a deadline becomes impossible. An agent plans your next
 steps, drafts emails and prepares calendar entries, and anything that leaves BeagleDocs waits for your approval.
 
-> Built for **Kiroween 2026** (category: Frankenstein). Live demo: [papertrail-api…azurecontainerapps.io](https://papertrail-api.salmonground-18bdcebb.canadacentral.azurecontainerapps.io) (first load can take ~30 s while it wakes up) · Video: _add YouTube link_
+> Built for **Kiroween 2026** (category: Frankenstein). Live demo: [papertrail-api…azurecontainerapps.io](https://papertrail-api.salmonground-18bdcebb.canadacentral.azurecontainerapps.io) (first load can take ~30 s while it wakes up) · Video: [2:42 demo on YouTube](https://www.youtube.com/watch?v=dKqIWxdz27U)
 
 ![BeagleDocs landing page](docs/img/landing.jpg)
 
