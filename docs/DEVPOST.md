@@ -13,7 +13,7 @@
 **Try the live demo** creates a private demo account with Student, Personal and Business workspaces. The first
 load can take about 30 s while the app wakes up.
 **Code:** https://github.com/starstarrr/PaperTrail (MIT, `.kiro/` at the root)
-**Video:** `[YOU]` YouTube link
+**Video:** https://www.youtube.com/watch?v=dKqIWxdz27U (2:42)
 
 ---
 
