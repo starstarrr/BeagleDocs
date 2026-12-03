@@ -4,7 +4,7 @@
 > Implementation (use of Kiro), Design, Innovation/Idea, Presentation. The "How we used Kiro" part answers the
 > questions the rules list for the write-up, in the same order.
 > Every number comes from `README.md`, `docs/PROGRESS.md`, `docs/KIRO_USAGE.md` or `evals/reports/`.
-> `[YOU]` marks places only the author can fill in.
+> Filled in on 2026-12-02; check the personal paragraph under "The problem" and the disclosure before submitting.
 
 **Name:** BeagleDocs
 **Tagline:** Don't get haunted by a deadline buried in your paperwork.
@@ -25,7 +25,8 @@ its own. Together they mean you are already late, and nothing tells you.
 
 This is worst for international and first-generation students, who juggle scholarship rules, co-op offers,
 study-permit letters, course requirements and bills, often in a second language.
-`[YOU] One or two sentences of your own story: a deadline you almost missed, or one a friend did.`
+I built BeagleDocs as a student at UBC, for the paperwork my classmates and I deal with every term: scholarship
+guides, co-op offers, permit letters and course outlines, each with its own deadlines, some of them in emails.
 
 Calendars only know the dates you type in. "Chat with your PDF" tools answer one document at a time and cannot say
 where an answer came from. BeagleDocs reads all of the documents together.
@@ -111,8 +112,12 @@ contracts, shared workspaces with owners).
 
 **Our strategy in one line:** humans write the rules once (steering, specs, permission rules, hooks), Kiro works
 inside them, and anything irreversible stays a human click.
-`[YOU] Disclosure, if the form asks about other tools: parts of the code were written with another coding agent;
-the work below is what Kiro did. Keep this sentence true.`
+**Disclosure.** The project was started for Kiroween (first commit Nov 27, 2026); it contains no code written
+before the submission period, only standard open-source frameworks and libraries. I used more than one AI tool:
+Kiro, and also Claude Code, which wrote a large share of the backend and frontend. This section names only the
+work Kiro did: the steering, the specs and custom agents, the six hooks, the temporal engine and daily digest
+(Kiro CLI, from specs), the beagle companion (Kiro IDE, spec-first), and the release and operations work below.
+Brand images were generated with an image model; the video narration is AI-generated (Kokoro TTS).
 
 ### Which Kiro surfaces, and how they differed
 
@@ -170,7 +175,7 @@ Six hooks in `.kiro/hooks/`, each automating something we used to forget:
 Two of them (`spec-sync`, `security-review`) ask Kiro itself to review, using the specs and steering as the
 checklist. The other four run commands.
 
-`[YOU] Add one screenshot of a hook firing in the IDE (save a Python file, watch python-quality run).`
+Screenshot of a hook definition in the Kiro IDE: `docs/img/kiro/hook-cpp-parity.png`.
 
 ### Steering
 
