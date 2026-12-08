@@ -22,6 +22,7 @@ from papertrail.api import (
     agent,
     auth,
     calendar_feed,
+    categories,
     connections,
     members,
     notifications,
@@ -202,6 +203,7 @@ def create_app() -> FastAPI:
         connections.router,
         calendar_feed.router,
         translations.router,
+        categories.router,
     ):
         app.include_router(r, prefix="/api", dependencies=[Depends(_record_route)])
 

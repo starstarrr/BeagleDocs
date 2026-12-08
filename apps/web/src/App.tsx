@@ -4,6 +4,7 @@ import { Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import { useWorkspaces } from "./lib/hooks";
 import { AuthPage } from "./pages/AuthPage";
+import { CategoriesPage } from "./pages/Categories";
 import { DocumentView, Documents } from "./pages/Documents";
 import { GraphPage } from "./pages/Graph";
 import { Landing } from "./pages/Landing";
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="today" element={<Today />} />
         <Route path="documents" element={<Documents />} />
         <Route path="documents/:docId" element={<DocumentView />} />
+        <Route path="categories" element={<CategoriesPage />} />
         <Route path="timeline" element={<Timeline />} />
         <Route path="graph" element={<GraphPage />} />
         <Route path="profile" element={<Profile />} />

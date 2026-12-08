@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { Link } from "react-router-dom";
+import { CategoryFilterBar } from "../components/CategoryFilter";
 import { Empty, PageHeader, RiskBadge, Spinner } from "../components/ui";
 import { daysBetween, fmtDate } from "../lib/format";
 import { usePlan, useWorkspaceId } from "../lib/hooks";
@@ -14,7 +15,7 @@ export function Timeline() {
   if (isLoading || !plan) return <Spinner />;
   const dated = plan.obligations.filter((o) => o.due_date).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
   const undated = plan.obligations.filter((o) => !o.due_date);
-  if (!plan.obligations.length) return <><PageHeader title={t("Timeline")} /><Empty title={t("Nothing on the timeline yet")}>{t("Upload documents to see their deadlines here.")}</Empty></>;
+  if (!plan.obligations.length) return <div className="space-y-6"><PageHeader title={t("Timeline")} /><CategoryFilterBar wsId={wsId} /><Empty title={t("Nothing on the timeline yet")}>{t("Upload documents to see their deadlines here.")}</Empty></div>;
 
   const start = -3;
   const lastDue = dated.length ? daysBetween(plan.today, dated[dated.length - 1]!.due_date!) : 14;
@@ -28,6 +29,7 @@ export function Timeline() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("Timeline")} subtitle={t("Bars run from the latest day you can start to the due date, counting work that has to happen first. Outlined bars mark the critical path.")} />
+      <CategoryFilterBar wsId={wsId} />
       <div className="card overflow-x-auto p-4">
         <div className="relative" style={{ width: span * DAY_PX + 260, minHeight: dated.length * 40 + 40 }}>
           <div className="absolute left-[260px] top-0 h-6 w-full">

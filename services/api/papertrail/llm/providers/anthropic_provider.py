@@ -21,7 +21,13 @@ from papertrail.core.errors import UpstreamError
 from papertrail.llm.types import Completion, Message, Purpose, ToolCall, ToolSpec, strict_schema
 
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
-_EFFORT: dict[str, str] = {"extract": "low", "critic": "low", "summary": "low", "agent": "medium"}
+_EFFORT: dict[str, str] = {
+    "extract": "low",
+    "critic": "low",
+    "summary": "low",
+    "classify": "low",
+    "agent": "medium",
+}
 
 
 class AnthropicProvider:

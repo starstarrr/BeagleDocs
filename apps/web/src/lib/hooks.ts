@@ -2,8 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { api, post } from "./api";
+import { filterQuery, liveIds, useCategoryFilter } from "./categories";
 import { getLang } from "./i18n";
-import type { Approval, DocumentItem, Fact, Member, Meta, Plan, Workspace } from "./types";
+import type { Approval, Categories, DocumentItem, Fact, Member, Meta, Plan, Workspace } from "./types";
 
 export function useWorkspaceId(): string {
   const { wsId } = useParams();
@@ -15,8 +16,28 @@ export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<M
 export const useWorkspaces = (enabled = true) =>
   useQuery({ queryKey: ["workspaces"], queryFn: () => api<Workspace[]>("/workspaces"), enabled });
 
-export function usePlan(wsId: string) {
-  return useQuery({ queryKey: ["plan", wsId], queryFn: () => api<Plan>(`/workspaces/${wsId}/plan`), enabled: !!wsId });
+export function useCategories(wsId: string) {
+  return useQuery({ queryKey: ["categories", wsId], queryFn: () => api<Categories>(`/workspaces/${wsId}/categories`), enabled: !!wsId });
+}
+
+/** The category ids the reader picked (cleaned of deleted ones) as a query string, e.g. "?categories=a,b". */
+export function useCategoryQuery(wsId: string): string {
+  const [filter] = useCategoryFilter(wsId);
+  const { data } = useCategories(wsId);
+  return filterQuery(liveIds(filter, data?.categories));
+}
+
+/** The plan for the categories the reader picked; `all` ignores the filter (the Categories board needs everything). */
+export function usePlan(wsId: string, { all = false }: { all?: boolean } = {}) {
+  const filtered = useCategoryQuery(wsId);
+  const q = all ? "" : filtered;
+  return useQuery({
+    queryKey: ["plan", wsId, q || "all"],
+    queryFn: () => api<Plan>(`/workspaces/${wsId}/plan${q}`),
+    enabled: !!wsId,
+    // Keep this workspace's last plan on screen while a new filter loads (never another workspace's).
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === wsId ? prev : undefined),
+  });
 }
 
 export function useDocuments(wsId: string) {
@@ -37,6 +58,7 @@ export function useDocuments(wsId: string) {
       void qc.invalidateQueries({ queryKey: ["plan", wsId] });
       void qc.invalidateQueries({ queryKey: ["graph", wsId] });
       void qc.invalidateQueries({ queryKey: ["digest", wsId] });
+      void qc.invalidateQueries({ queryKey: ["categories", wsId] });
     }
   }, [ready, wsId, qc]);
   return q;
@@ -57,6 +79,8 @@ export function useFacts(wsId: string) {
 export function useMembers(wsId: string) {
   return useQuery({ queryKey: ["members", wsId], queryFn: () => api<Member[]>(`/workspaces/${wsId}/members`), enabled: !!wsId, staleTime: 60_000 });
 }
+
+const NO_TRANSLATIONS: Record<string, string | null> = {}; // stable identity, so memoised layouts don't rerun
 
 /** Machine translations of document text into the interface language (cached per workspace on the server).
  * Only runs when the interface is Chinese and a model is available; otherwise returns no translations. */
@@ -82,5 +106,5 @@ export function useTranslations(wsId: string, texts: string[], enabled = true) {
       return { map: out, available };
     },
   });
-  return { map: q.data?.map ?? {}, loading: on && q.isFetching, active: on, unavailable: q.data ? !q.data.available : false };
+  return { map: q.data?.map ?? NO_TRANSLATIONS, loading: on && q.isFetching, active: on, unavailable: q.data ? !q.data.available : false };
 }

@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select, update
 
 from papertrail import engine, metrics
+from papertrail.categories.service import classify
 from papertrail.core.config import get_settings
 from papertrail.core.errors import AppError, UpstreamError
 from papertrail.core.storage import get_store
@@ -160,6 +161,16 @@ async def ingest_document(workspace_id: uuid.UUID, document_id: uuid.UUID) -> di
             if doc is None:
                 return {"skipped": "deleted"}
             stats = await persist_extraction(s, doc, extraction, source, anchor)
+        with span("ingest.classify"):
+            try:
+                # Sort this document's new items (and anything else still unsorted) into categories.
+                await classify(
+                    workspace_id,
+                    use_model=settings.demo_uses_model or not await _uploaded_by_demo(uploaded_by),
+                    user_id=uploaded_by,
+                )
+            except Exception:  # a failed sort leaves items unsorted; the document is still ready
+                log.warning("classify_failed", exc_info=True)
 
     async with scoped_session(workspace_id) as s:
         await s.execute(

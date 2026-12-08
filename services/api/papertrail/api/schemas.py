@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 
 class RegisterIn(BaseModel):
@@ -91,6 +91,8 @@ class ObligationOut(BaseModel):
     assignee_name: str | None = None
     critical: bool = False
     depends_on: list[uuid.UUID] = []
+    category_id: uuid.UUID | None = None
+    category_source: str | None = None  # "rule" | "llm" | "user"; None = not sorted yet
 
 
 class ObligationPatch(BaseModel):
@@ -99,6 +101,7 @@ class ObligationPatch(BaseModel):
     duration_days: int | None = Field(default=None, ge=0, le=60)
     title: str | None = Field(default=None, min_length=1, max_length=300)
     assignee_id: uuid.UUID | None = None  # send null to unassign; must be a member of the workspace
+    category_id: uuid.UUID | None = None  # send null to keep it unsorted; pins the user's choice
 
 
 class ObligationCreate(BaseModel):
@@ -106,6 +109,7 @@ class ObligationCreate(BaseModel):
     kind: Literal["deadline", "requirement", "payment", "renewal", "appointment", "task"] = "task"
     due_date: date | None = None
     duration_days: int = Field(default=1, ge=0, le=60)
+    category_id: uuid.UUID | None = None  # omitted: sorted by keyword rules
 
 
 class EdgeIn(BaseModel):
@@ -119,6 +123,7 @@ class ConflictOut(BaseModel):
     obligation_ids: list[uuid.UUID]
     day: date | None
     severity: str
+    category_ids: list[uuid.UUID | None] = []
 
 
 class PlanOut(BaseModel):
@@ -178,3 +183,39 @@ class DigestOut(BaseModel):
     sections: DigestSectionsOut
     text: str
     html: str
+
+
+CategoryName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[^\x00-\x1f\x7f]+$")
+]
+
+
+class CategoryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    position: int
+    count: int = 0  # open obligations in it
+
+
+class CategoriesOut(BaseModel):
+    categories: list[CategoryOut]
+    unsorted: int = 0  # open obligations without a category
+
+
+class CategoryIn(BaseModel):
+    name: CategoryName
+
+
+class CategoryPatch(BaseModel):
+    name: CategoryName | None = None
+    position: int | None = Field(default=None, ge=0, le=1000)
+
+
+class CategoryAutoIn(BaseModel):
+    reset: bool = False  # True: re-sort everything not placed by hand; False: only unsorted items
+
+
+class CategoryAutoOut(BaseModel):
+    pinned: int
+    model: int
+    rules: int

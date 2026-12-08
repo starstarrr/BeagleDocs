@@ -13,6 +13,8 @@ class Pack:
     extraction_focus: str
     agent_persona: str
     starter_questions: tuple[str, ...]
+    # Categories a new workspace starts with (English keys; the web app shows them in the reader's language).
+    default_categories: tuple[str, ...] = ("Other",)
 
 
 PACKS: dict[str, Pack] = {
@@ -31,6 +33,7 @@ PACKS: dict[str, Pack] = {
             "What documents am I still missing for my scholarship application?",
             "Draft an email asking my professor for a reference letter.",
         ),
+        default_categories=("Study", "Billing", "Work", "Immigration", "Other"),
     ),
     "personal": Pack(
         key="personal",
@@ -46,6 +49,7 @@ PACKS: dict[str, Pack] = {
             "When must I give notice to end my lease?",
             "Summarize what this government letter asks me to do.",
         ),
+        default_categories=("Billing", "Housing", "Insurance", "Government & ID", "Other"),
     ),
     "business": Pack(
         key="business",
@@ -60,6 +64,7 @@ PACKS: dict[str, Pack] = {
             "What are our reporting deadlines this quarter?",
             "List obligations that have no owner yet.",
         ),
+        default_categories=("Billing", "Contracts", "Tax & compliance", "Clients & projects", "Other"),
     ),
 }
 

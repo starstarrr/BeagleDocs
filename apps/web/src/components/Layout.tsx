@@ -1,9 +1,10 @@
 import clsx from "clsx";
-import { Bot, FileText, GanttChartSquare, LayoutDashboard, LogOut, Moon, Network, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
+import { Bot, FileText, GanttChartSquare, LayoutDashboard, LogOut, Moon, Network, Settings as SettingsIcon, Sun, Tags, UserRound, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCompanionEnabled } from "../companion/prefs";
 import { useAuth } from "../lib/auth";
+import { useCategoryFilter, visibleConflicts } from "../lib/categories";
 import { useApprovals, useDocuments, useMeta, usePlan, useWorkspaceId, useWorkspaces } from "../lib/hooks";
 import { LanguageToggle, t } from "../lib/i18n";
 import { applyTheme, initialTheme, type Theme } from "../lib/theme";
@@ -29,6 +30,7 @@ function useWide(): boolean {
 const NAV = [
   { to: "today", label: "Today", icon: LayoutDashboard },
   { to: "documents", label: "Documents", icon: FileText },
+  { to: "categories", label: "Categories", icon: Tags },
   { to: "timeline", label: "Timeline", icon: GanttChartSquare },
   { to: "graph", label: "Connections", icon: Network },
   { to: "profile", label: "About me", icon: UserRound },
@@ -65,7 +67,8 @@ export function Layout() {
   const { data: meta } = useMeta();
   const { data: approvals } = useApprovals(wsId);
   useDocuments(wsId); // keeps plan, graph and digest fresh while documents are processed
-  const { data: plan } = usePlan(wsId);
+  const { data: plan } = usePlan(wsId); // follows the category filter, so the beagle only warns about what you chose
+  const [categoryFilter] = useCategoryFilter(wsId);
   const companionOn = useCompanionEnabled();
   const wide = useWide();
   const navigate = useNavigate();
@@ -164,7 +167,7 @@ export function Layout() {
       {/* Req 3.8: never over the agent input; beside the panel on wide screens. */}
       {companionOn && (!agentOpen || wide) && (
         <Suspense fallback={null}>
-          <Companion conflicts={plan?.conflicts ?? []} onToggle={() => setAgentOpen((o) => !o)} besidePanel={agentOpen && wide} />
+          <Companion conflicts={visibleConflicts(plan?.conflicts ?? [], categoryFilter)} onToggle={() => setAgentOpen((o) => !o)} besidePanel={agentOpen && wide} />
         </Suspense>
       )}
     </div>
