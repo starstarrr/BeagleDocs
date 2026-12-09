@@ -3,10 +3,12 @@ import clsx from "clsx";
 import { AlertOctagon, Bot, CalendarDays, Check, Copy, Download, FileText, Flame, ListChecks, Route, Sunrise, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { CategoryFilterBar, CategoryTag } from "../components/CategoryFilter";
 import { Empty, KindTag, PageHeader, RiskBadge, Spinner } from "../components/ui";
 import { api, patch } from "../lib/api";
 import { fmtDate, relative } from "../lib/format";
-import { useDocuments, useMembers, usePlan, useTranslations, useWorkspaceId, useWorkspaces } from "../lib/hooks";
+import { useCategoryFilter, visibleConflicts } from "../lib/categories";
+import { useCategories, useCategoryQuery, useDocuments, useMembers, usePlan, useTranslations, useWorkspaceId, useWorkspaces } from "../lib/hooks";
 import { getLang, t } from "../lib/i18n";
 import type { Digest, Obligation } from "../lib/types";
 
@@ -14,11 +16,16 @@ export function Today() {
   const wsId = useWorkspaceId();
   const { data: plan, isLoading } = usePlan(wsId);
   const { data: docs } = useDocuments(wsId);
+  const [filter] = useCategoryFilter(wsId);
+  const { data: cats } = useCategories(wsId);
   const processing = docs?.filter((d) => d.status === "queued" || d.status === "processing").length ?? 0;
 
   const titles = useTranslations(wsId, plan?.obligations.map((o) => o.title) ?? []);
   if (isLoading || !plan) return <Spinner label={t("Reading your paper trail")} />;
   const byId = new Map(plan.obligations.map((o) => [o.id, o]));
+  const catById = new Map((cats?.categories ?? []).map((c) => [c.id, c]));
+  const conflicts = visibleConflicts(plan.conflicts, filter);
+  const filtered = filter.ids.length > 0;
   const focus = plan.focus.map((id) => byId.get(id)).filter((o): o is Obligation => !!o);
   const focusIds = new Set(plan.focus);
   const rest = plan.obligations
@@ -39,17 +46,21 @@ export function Today() {
         </div>
       )}
       <MorningBriefing wsId={wsId} />
+      <CategoryFilterBar wsId={wsId} conflicts />
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Summary">
         <Stat label={t("Open obligations")} value={plan.stats.open ?? 0} />
         <Stat label={t("Due in 14 days")} value={plan.stats.due_14_days ?? 0} />
         <Stat label={t("At risk")} value={(plan.stats.high_risk ?? 0) + (plan.stats.overdue ?? 0)} tone={(plan.stats.high_risk ?? 0) + (plan.stats.overdue ?? 0) ? "danger" : undefined} />
-        <Stat label={t("Conflicts")} value={plan.stats.conflicts ?? 0} tone={plan.stats.conflicts ? "warn" : undefined} />
+        <Stat label={t("Conflicts")} value={conflicts.length} tone={conflicts.length ? "warn" : undefined} />
       </section>
 
-      {plan.conflicts.length > 0 && (
+      {filtered && conflicts.length === 0 && plan.obligations.length > 0 && (
+        <p className="card px-5 py-3 text-base text-ink-soft">{t("No conflicts in the categories you picked.")}</p>
+      )}
+      {conflicts.length > 0 && (
         <section className="space-y-3" aria-label="Conflicts">
           <h2 className="flex items-center gap-2 text-[22px] font-medium tracking-tight"><AlertOctagon size={18} className="text-danger" /> {t("Conflicts to fix now")}</h2>
-          {plan.conflicts.map((c, i) => (
+          {conflicts.map((c, i) => (
             <div key={i} className={clsx("card border-l-4 p-4", c.severity === "high" ? "border-l-danger" : "border-l-warn")}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="max-w-3xl text-base text-ink-soft">{c.message}</p>
@@ -58,6 +69,7 @@ export function Today() {
                 </button>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
+                {catById.size > 0 && (c.category_ids ?? []).map((cid) => <CategoryTag key={cid ?? "none"} category={cid ? catById.get(cid) : undefined} />)}
                 {c.obligation_ids.map((id) => byId.get(id))
                   .filter((o, i, arr) => o?.document_id && arr.findIndex((x) => x?.document_id === o.document_id) === i)
                   .map((o) => {
@@ -98,19 +110,28 @@ export function Today() {
   );
 }
 
+function RowCategory({ o }: { o: Obligation }) {
+  const wsId = useWorkspaceId();
+  const { data } = useCategories(wsId);
+  if (!data || data.categories.length === 0) return null;
+  return <CategoryTag category={data.categories.find((c) => c.id === o.category_id)} />;
+}
+
 /** Kiro-built daily digest (GET /digest): what to start today, computed without any model call. */
 function MorningBriefing({ wsId }: { wsId: string }) {
-  const { data } = useQuery({ queryKey: ["digest", wsId], queryFn: () => api<Digest>(`/workspaces/${wsId}/digest`) });
+  const q = useCategoryQuery(wsId);
+  const { data } = useQuery({ queryKey: ["digest", wsId, q || "all"], queryFn: () => api<Digest>(`/workspaces/${wsId}/digest${q}`) });
   const [copied, setCopied] = useState(false);
+  const urgent = data ? [...data.sections.overdue, ...data.sections.start_today] : [];
+  const tr = useTranslations(wsId, urgent.slice(0, 3).map((i) => i.title));
   if (!data) return null;
-  const urgent = [...data.sections.overdue, ...data.sections.start_today];
   return (
     <section className="card flex flex-wrap items-start gap-4 p-4" aria-label="Morning briefing">
       <Sunrise className="mt-0.5 shrink-0 text-accent" size={20} aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="text-[20px] font-medium tracking-tight">{data.headline}</div>
         {urgent.length > 0 ? (
-          <p className="mt-1 text-base text-ink-soft">{t("Start today:")} {urgent.slice(0, 3).map((i) => i.title).join(" · ")}{urgent.length > 3 ? ` · ${t("+{n} more", { n: urgent.length - 3 })}` : ""}</p>
+          <p className="mt-1 text-base text-ink-soft">{t("Start today:")} {urgent.slice(0, 3).map((i) => tr.map[i.title] || i.title).join(" · ")}{urgent.length > 3 ? ` · ${t("+{n} more", { n: urgent.length - 3 })}` : ""}</p>
         ) : (
           <p className="mt-1 text-base text-ink-soft">{t("{n} item(s) due this week, none need starting today.", { n: data.sections.due_this_week.length })}</p>
         )}
@@ -168,7 +189,10 @@ export function ObligationRow({ o, today, tr = {} }: { o: Obligation; today: str
   const qc = useQueryClient();
   const done = useMutation({
     mutationFn: () => patch(`/workspaces/${wsId}/obligations/${o.id}`, { status: "done" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["plan", wsId] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["plan", wsId] });
+      void qc.invalidateQueries({ queryKey: ["categories", wsId] });
+    },
   });
   return (
     <li className="card flex flex-wrap items-start gap-3 p-4">
@@ -183,6 +207,7 @@ export function ObligationRow({ o, today, tr = {} }: { o: Obligation; today: str
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
           <KindTag kind={o.kind} />
+          <RowCategory o={o} />
           <span className="inline-flex items-center gap-1"><CalendarDays size={12} /> {o.due_date ? t("Due {date} ({when})", { date: fmtDate(o.due_date), when: relative(today, o.due_date) }) : t("No fixed date")}</span>
           {o.latest_start && <span>{t("Start by {date}", { date: fmtDate(o.latest_start) })}</span>}
           {o.amount != null && <span>{o.currency ?? ""} {o.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>}

@@ -21,6 +21,17 @@ def test_every_starter_question_has_a_chinese_translation() -> None:
     assert missing == []
 
 
+def test_every_default_category_has_a_chinese_name() -> None:
+    text = ZH_FILE.read_text(encoding="utf-8")
+    missing = [
+        name
+        for pack in PACKS.values()
+        for name in pack.default_categories
+        if f"{json.dumps(name, ensure_ascii=False)}:" not in text
+    ]
+    assert missing == []
+
+
 def test_conflict_and_digest_templates_in_chinese() -> None:
     from papertrail.i18n import conflict_message, digest_headline
 

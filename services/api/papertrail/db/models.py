@@ -40,6 +40,8 @@ TENANT_TABLES = (
     "email_connections",
     "imported_messages",
     "translations",
+    "categories",
+    "category_pins",
 )
 
 
@@ -80,6 +82,9 @@ class Workspace(TimestampMixin, Base):
     email_sync: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false"
     )  # has a mail connection
+    categories_seeded: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )  # the pack's default categories were created once (deleting them all must not bring them back)
     __table_args__ = (UniqueConstraint("calendar_token", name="uq_workspaces_calendar_token"),)
 
 
@@ -221,7 +226,39 @@ class Obligation(TimestampMixin, Base):
     assignee_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )  # who on the team owns it (shared workspaces)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL"), index=True
+    )
+    category_source: Mapped[str | None] = mapped_column(String(8))  # "rule" | "llm" | "user"; None = unsorted
     __table_args__ = (UniqueConstraint("workspace_id", "fingerprint", name="uq_obligations_fingerprint"),)
+
+
+class Category(TimestampMixin, Base):
+    """A user-facing group of obligations (Study, Billing, ...). Default names are English keys the web app
+    translates; names the user types are shown as typed."""
+
+    __tablename__ = "categories"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(40))
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    __table_args__ = (UniqueConstraint("workspace_id", "name", name="uq_category_name"),)
+
+
+class CategoryPin(Base):
+    """A user's choice of category for an obligation, keyed by the obligation's fingerprint so it survives
+    re-processing the document (which recreates the obligation rows). category_id None = keep it unsorted."""
+
+    __tablename__ = "category_pins"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
+    __table_args__ = (UniqueConstraint("workspace_id", "fingerprint", name="uq_category_pin"),)
 
 
 class ObligationEdge(Base):

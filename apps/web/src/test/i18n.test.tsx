@@ -5,7 +5,10 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../test/**"], {
 
 // Strings that reach t() through variables (navigation, labels, server-provided starter questions).
 const DYNAMIC = [
-  "Today", "Documents", "Timeline", "Connections", "About me", "Settings",
+  "Today", "Documents", "Categories", "Timeline", "Connections", "About me", "Settings",
+  // Default category names (packs/__init__.py default_categories)
+  "Study", "Billing", "Work", "Immigration", "Other", "Housing", "Insurance", "Government & ID", "Contracts",
+  "Tax & compliance", "Clients & projects",
   "Deadline", "Requirement", "Payment", "Renewal", "Appointment", "Task",
   "Overdue", "At risk", "Tight", "On track", "Plenty of time",
   "Student", "Personal", "Business", "Owner", "Editor", "Viewer",

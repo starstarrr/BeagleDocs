@@ -17,14 +17,17 @@ export interface Obligation {
   evidence_end: number | null; page: number | null; source: string; latest_start: string | null;
   slack_days: number | null; risk: Risk; critical: boolean; depends_on: string[];
   assignee_id?: string | null; assignee_name?: string | null;
+  category_id?: string | null; category_source?: "rule" | "llm" | "user" | null;
 }
+export interface Category { id: string; name: string; position: number; count: number }
+export interface Categories { categories: Category[]; unsorted: number }
 export interface Member { user_id: string; display_name: string; email: string; role: "owner" | "editor" | "viewer"; is_you: boolean }
-export interface Conflict { kind: "infeasible" | "order" | "overload"; message: string; obligation_ids: string[]; day: string | null; severity: string }
+export interface Conflict { kind: "infeasible" | "order" | "overload"; message: string; obligation_ids: string[]; day: string | null; severity: string; category_ids?: (string | null)[] }
 export interface Plan {
   today: string; obligations: Obligation[]; conflicts: Conflict[]; critical_path: string[]; focus: string[];
   engine: string; stats: Record<string, number>;
 }
-export interface GraphNode { id: string; type: "document" | "obligation" | "entity"; label: string; kind?: string; risk?: Risk; due?: string | null; critical?: boolean }
+export interface GraphNode { id: string; type: "document" | "obligation" | "entity"; label: string; kind?: string; risk?: Risk; due?: string | null; critical?: boolean; category_id?: string | null }
 export interface GraphEdge { source: string; target: string; type: "states" | "depends_on" | "mentions" | "conflicts"; message?: string }
 export interface Citation { label: string; chunk_id: number | null; document_id: string; filename: string; page: number; quote: string; start: number | null; end: number | null }
 export interface Approval { id: string; action: string; title: string; payload: Record<string, unknown>; status: string; result: Record<string, unknown>; created_at?: string }

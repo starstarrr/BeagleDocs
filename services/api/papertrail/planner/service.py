@@ -35,6 +35,7 @@ class PlannedItem:
     risk: str = "none"  # none | low | medium | high | overdue
     critical: bool = False
     depends_on: list[uuid.UUID] = field(default_factory=list)
+    category_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -44,6 +45,7 @@ class ConflictView:
     obligation_ids: list[uuid.UUID]
     day: date | None
     severity: str
+    category_ids: list[uuid.UUID | None] = field(default_factory=list)  # categories it touches, in order
 
 
 @dataclass
@@ -78,7 +80,11 @@ async def build_plan(
     today: date,
     overrides: dict[uuid.UUID, date] | None = None,
     include_done: bool = False,
+    categories: set[uuid.UUID | None] | None = None,
 ) -> Plan:
+    """categories: only plan for obligations in these categories (None in the set = unsorted items).
+    Work that a selected item depends on is still counted, whatever its category, so a filter can never make an
+    impossible chain look feasible; conflicts are reported when they involve at least one selected item."""
     q = (
         select(Obligation, Document.filename)
         .outerjoin(Document, Document.id == Obligation.document_id)
@@ -99,6 +105,20 @@ async def build_plan(
         ).all()
         if f in obligations and t in obligations
     ]
+    selected: set[uuid.UUID] | None = None
+    if categories is not None:
+        selected = {oid for oid, (o, _) in obligations.items() if o.category_id in categories}
+        prerequisites: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for f, t in edges:
+            prerequisites.setdefault(t, []).append(f)
+        keep, stack = set(selected), list(selected)
+        while stack:
+            for f in prerequisites.get(stack.pop(), []):
+                if f not in keep:
+                    keep.add(f)
+                    stack.append(f)
+        obligations = {oid: v for oid, v in obligations.items() if oid in keep}
+        edges = [(f, t) for f, t in edges if f in keep and t in keep]
 
     ids = list(obligations)
     num = {oid: i for i, oid in enumerate(ids)}
@@ -140,8 +160,11 @@ async def build_plan(
                 risk=_risk(s, due, today, o.status),
                 critical=n in critical and s is not None and s <= 7,
                 depends_on=deps.get(oid, []),
+                category_id=o.category_id,
             )
         )
+    if selected is not None:
+        items = [it for it in items if it.id in selected]
     items.sort(key=lambda it: (it.due_date is None, it.due_date or date.max, it.title))
 
     by_num = {num[oid]: oid for oid in ids}
@@ -195,6 +218,11 @@ async def build_plan(
             )
             sev = "medium"
         conflicts.append(ConflictView(c["kind"], msg, oids, from_day(c["day"]), sev))
+    category_of = {oid: obligations[oid][0].category_id for oid in ids}
+    for cv in conflicts:
+        cv.category_ids = list(dict.fromkeys(category_of[m] for m in cv.obligation_ids))
+    if selected is not None:
+        conflicts = [cv for cv in conflicts if any(m in selected for m in cv.obligation_ids)]
     return Plan(
         today=today,
         items=items,

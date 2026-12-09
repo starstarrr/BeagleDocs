@@ -11,6 +11,7 @@ from fastapi import APIRouter, Query, Response
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from papertrail.api.categories import parse_filter
 from papertrail.api.deps import WorkspaceDep
 from papertrail.api.schemas import (
     ConflictOut,
@@ -23,8 +24,10 @@ from papertrail.api.schemas import (
     ObligationPatch,
     PlanOut,
 )
+from papertrail.categories.service import pin, rule_category
 from papertrail.core.errors import Conflict, NotFound
 from papertrail.db.models import (
+    Category,
     Document,
     Entity,
     EntityMention,
@@ -87,6 +90,8 @@ def _out(it: PlannedItem, o: Obligation, names: dict[uuid.UUID, str] | None = No
         risk=it.risk,
         critical=it.critical,
         depends_on=it.depends_on,
+        category_id=o.category_id,
+        category_source=o.category_source,
     )
 
 
@@ -103,10 +108,16 @@ async def get_plan(
     access: WorkspaceDep,
     include_done: bool = False,
     as_of: date | None = Query(default=None, description="Override 'today' (demo, what-if)"),
+    categories: str | None = Query(
+        default=None,
+        max_length=2000,
+        description="Only these categories: comma-separated ids, 'none' = unsorted",
+    ),
 ) -> PlanOut:
     today = as_of or local_today(access.timezone)
+    selected = parse_filter(categories)
     async with scoped_session(access.workspace_id) as s:
-        plan = await build_plan(s, access.workspace_id, today, include_done=include_done)
+        plan = await build_plan(s, access.workspace_id, today, include_done=include_done, categories=selected)
         obs = {
             o.id: o
             for o in (
@@ -145,10 +156,12 @@ async def get_plan(
 async def get_digest(
     access: WorkspaceDep,
     horizon_days: int = Query(default=7, ge=1, le=90, description="Days ahead for 'due this week'"),
+    categories: str | None = Query(default=None, max_length=2000, description="Same filter as /plan"),
 ) -> DigestOut:
     today = local_today(access.timezone)
+    selected = parse_filter(categories)
     async with scoped_session(access.workspace_id) as s:
-        plan = await build_plan(s, access.workspace_id, today)
+        plan = await build_plan(s, access.workspace_id, today, categories=selected)
     digest = build_digest(plan, horizon_days=horizon_days)
     lang = access.user.language
     sections = DigestSectionsOut(
@@ -172,6 +185,7 @@ async def get_digest(
 async def create_obligation(access: WorkspaceDep, body: ObligationCreate) -> ObligationOut:
     access.require_write()
     async with scoped_session(access.workspace_id) as s:
+        category_id, category_source = await _category_for_new(s, access.workspace_id, body)
         o = Obligation(
             workspace_id=access.workspace_id,
             title=body.title,
@@ -181,6 +195,8 @@ async def create_obligation(access: WorkspaceDep, body: ObligationCreate) -> Obl
             source="user",
             confidence=1.0,
             fingerprint=uuid.uuid4().hex,
+            category_id=category_id,
+            category_source=category_source,
         )
         s.add(o)
         await s.flush()
@@ -202,6 +218,13 @@ async def patch_obligation(
         names = await member_names(access.workspace_id)
         if changes.get("assignee_id") is not None and changes["assignee_id"] not in names:
             raise Conflict("The assignee must be a member of this workspace", code="not_a_member")
+        if "category_id" in changes:
+            category_id = changes.pop("category_id")
+            if category_id is not None:
+                c = await s.get(Category, category_id)
+                if c is None or c.workspace_id != access.workspace_id:
+                    raise NotFound("Category not found")
+            await pin(s, access.workspace_id, o, category_id)
         for field, value in changes.items():
             setattr(o, field, value)
         await s.flush()
@@ -219,6 +242,24 @@ async def patch_obligation(
             o.confidence,
         )
         return _out(it, o, names)
+
+
+async def _category_for_new(
+    s: AsyncSession, workspace_id: uuid.UUID, body: ObligationCreate
+) -> tuple[uuid.UUID | None, str | None]:
+    if body.category_id is not None:
+        c = await s.get(Category, body.category_id)
+        if c is None or c.workspace_id != workspace_id:
+            raise NotFound("Category not found")
+        return c.id, "user"
+    cats = (
+        await s.execute(
+            select(Category).where(Category.workspace_id == workspace_id).order_by(Category.position)
+        )
+    ).scalars()
+    by_name = {c.name: c.id for c in cats}
+    name = rule_category(list(by_name), title=body.title, kind=body.kind, quote="", filename="", amount=None)
+    return (by_name[name], "rule") if name else (None, None)
 
 
 @router.post("/edges", status_code=201)
@@ -286,11 +327,15 @@ async def search_documents(
 
 
 @router.get("/graph")
-async def get_graph(access: WorkspaceDep) -> dict[str, object]:
+async def get_graph(
+    access: WorkspaceDep,
+    categories: str | None = Query(default=None, max_length=2000, description="Same filter as /plan"),
+) -> dict[str, object]:
     """Context graph: documents, obligations, entities and how they connect."""
     today = local_today(access.timezone)
+    selected = parse_filter(categories)
     async with scoped_session(access.workspace_id) as s:
-        plan = await build_plan(s, access.workspace_id, today)
+        plan = await build_plan(s, access.workspace_id, today, categories=selected)
         docs = (
             await s.execute(
                 select(Document.id, Document.filename, Document.status).where(
@@ -310,6 +355,11 @@ async def get_graph(access: WorkspaceDep) -> dict[str, object]:
                 .distinct()
             )
         ).all()
+    if selected is not None:
+        # A filtered graph shows only the documents behind the selected items, and what those documents mention.
+        shown = {it.document_id for it in plan.items if it.document_id}
+        docs = [d for d in docs if d.id in shown]
+        mentions = [m for m in mentions if m.document_id in shown]
     nodes: list[dict[str, object]] = [
         {"id": str(d.id), "type": "document", "label": d.filename} for d in docs
     ]
@@ -322,6 +372,7 @@ async def get_graph(access: WorkspaceDep) -> dict[str, object]:
             "risk": it.risk,
             "due": it.due_date.isoformat() if it.due_date else None,
             "critical": it.critical,
+            "category_id": str(it.category_id) if it.category_id else None,
         }
         for it in plan.items
     ]
